@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بوابة متابعة الاستشاريين والمستفيدين — مشروع AVCDP</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f7f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --agri: #0f766e;
+      --agri-light: #ccfbf1;
+      --animal: #b45309;
+      --animal-light: #fef3c7;
+      --ok-bg: #dcfce7;
+      --ok-tx: #166534;
+      --no-bg: #fee2e2;
+      --no-tx: #991b1b;
+      --primary: #0f766e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: 'Cairo', sans-serif;
+      background: var(--bg); color: var(--text);
+      line-height: 1.6;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: #fff; padding: 20px 16px; text-align: center;
+      box-shadow: 0 4px 16px rgba(0,0,0,.12);
+    }
+    header h1 { margin: 0 0 6px; font-size: 1.45rem; font-weight: 800; }
+    header p { margin: 0; color: #cbd5e1; font-size: .9rem; }
+    .container { max-width: 1280px; margin: 20px auto; padding: 0 14px 40px; }
+
+    /* Mode Selector */
+    .mode-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px; margin-bottom: 22px;
+    }
+    .mode-btn {
+      background: var(--card); border: 2px solid var(--border);
+      border-radius: 14px; padding: 18px 20px; cursor: pointer;
+      display: flex; align-items: center; gap: 14px; text-align: right;
+      transition: all .2s ease; box-shadow: 0 2px 6px rgba(0,0,0,.04);
+      font-family: inherit;
+    }
+    .mode-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,.08); }
+    .mode-btn .icon {
+      width: 52px; height: 52px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.7rem; flex-shrink: 0;
+    }
+    .mode-btn.agri .icon { background: var(--agri-light); }
+    .mode-btn.animal .icon { background: var(--animal-light); }
+    .mode-btn.active.agri { border-color: var(--agri); background: #f0fdfa; }
+    .mode-btn.active.animal { border-color: var(--animal); background: #fffbeb; }
+    .mode-btn h2 { margin: 0 0 2px; font-size: 1.12rem; color: var(--text); }
+    .mode-btn span { font-size: .85rem; color: var(--muted); }
+
+    .prompt-box {
+      background: var(--card); border: 1px dashed #94a3b8; border-radius: 14px;
+      padding: 34px 20px; text-align: center; color: var(--muted); font-size: 1.05rem;
+    }
+
+    .section-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px; margin-bottom: 18px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.03);
+    }
+    .section-title {
+      margin: 0 0 14px; font-size: 1.08rem; font-weight: 800;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    }
+
+    /* District Summary Cards */
+    .dist-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px;
+    }
+    .dist-card {
+      border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+      background: #f8fafc; cursor: pointer; transition: .15s;
+    }
+    .dist-card:hover { border-color: var(--primary); background: #fff; }
+    .dist-card h3 { margin: 0 0 8px; font-size: .98rem; color: var(--text); }
+    .dist-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; font-size: .8rem; }
+    .dist-stat { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 6px 4px; }
+    .dist-stat b { display: block; font-size: .95rem; color: var(--text); }
+
+    /* Filters */
+    .filters-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px; margin-bottom: 14px;
+    }
+    .field label { display: block; font-size: .8rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .field select, .field input {
+      width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 9px;
+      font-family: inherit; font-size: .88rem; background: #fff; color: var(--text);
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: center; white-space: nowrap; }
+    th { background: #f1f5f9; font-weight: 800; color: #334155; position: sticky; top: 0; }
+    td.right, th.right { text-align: right; }
+    tbody tr:hover { background: #f8fafc; }
+    tbody tr.clickable { cursor: pointer; }
+    tbody tr.selected { background: #ecfeff !important; outline: 2px solid var(--primary); }
+
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: .76rem; font-weight: 700;
+    }
+    .badge.ok { background: var(--ok-bg); color: var(--ok-tx); }
+    .badge.no { background: var(--no-bg); color: var(--no-tx); }
+
+    .btn {
+      border: none; border-radius: 10px; padding: 11px 16px; font-family: inherit;
+      font-size: .95rem; font-weight: 800; cursor: pointer;
+      background: var(--primary); color: #fff; min-height: 46px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn.secondary { background: #475569; }
+    .btn.excel { background: #15803d; }
+    .btn.pdf { background: #b91c1c; }
+    .btn:hover { opacity: .92; }
+    .hidden { display: none; }
+    .muted-note { font-size: .88rem; color: var(--muted); }
+    .step-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 28px; height: 28px; border-radius: 50%; background: var(--primary);
+      color: #fff; font-size: .9rem; font-weight: 800; margin-left: 8px;
+    }
+
+    /* Senior-friendly Mobile Cards */
+    .mobile-cards { display: none; gap: 12px; flex-direction: column; }
+    .m-card {
+      border: 2px solid var(--border); border-radius: 14px; padding: 15px;
+      background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.04);
+    }
+    .m-card.selected { border-color: var(--primary); background: #f0fdfa; }
+    .m-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
+    .m-card-name { font-size: 1.08rem; font-weight: 800; color: #0f172a; }
+    .m-card-sub { font-size: .88rem; color: var(--muted); }
+    .m-stages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+    .m-stage-box {
+      border: 1px solid var(--border); border-radius: 10px; padding: 8px 6px;
+      text-align: center; background: #f8fafc;
+    }
+    .m-stage-box.ok { background: #f0fdf4; border-color: #86efac; }
+    .m-stage-box.no { background: #fef2f2; border-color: #fca5a5; }
+    .m-stage-lbl { font-size: .78rem; color: #475569; font-weight: 700; display: block; }
+    .m-stage-val { font-size: 1.05rem; font-weight: 800; display: block; margin: 2px 0; }
+    .m-ben-row { display: flex; flex-direction: column; gap: 4px; font-size: .95rem; }
+    .m-ben-meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: .88rem; color: #334155; }
+    .phone-link { color: #0369a1; font-weight: 800; text-decoration: none; }
+
+    @media (max-width: 820px) {
+      body { font-size: 17px; }
+      header h1 { font-size: 1.3rem; }
+      .mode-btn { padding: 18px 16px; }
+      .mode-btn h2 { font-size: 1.2rem; }
+      .field select, .field input { padding: 12px; font-size: 1rem; min-height: 50px; }
+      .field label { font-size: .92rem; }
+      .desktop-table { display: none; }
+      .mobile-cards { display: flex; }
+      .btn { width: 100%; font-size: 1rem; padding: 12px 16px; }
+      .export-group { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    }
+
+    @media print {
+      body { background: #fff; font-size: 12px; }
+      header { background: #fff !important; color: #000 !important; box-shadow: none; padding: 8px 0; border-bottom: 2px solid #000; }
+      header p { color: #333 !important; }
+      .mode-grid, #welcomePrompt, .no-print, .mobile-cards { display: none !important; }
+      .desktop-table { display: block !important; max-height: none !important; overflow: visible !important; border: none; }
+      .section-card { border: none; box-shadow: none; padding: 0; margin: 0; }
+      table { font-size: 11px; }
+      th, td { border: 1px solid #94a3b8; padding: 5px 6px; white-space: normal; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>بوابة متابعة الاستشاريين والمستفيدين — مشروع AVCDP</h1>
+    <p id="lastUpdated">اختر نوع التدخل لعرض حالة الإنجاز حسب المحافظات والمراحل وقوائم المستفيدين</p>
+  </header>
+
+  <div class="container">
+    <div class="mode-grid">
+      <button class="mode-btn agri" id="btnAgri" onclick="selectMode('agri')">
+        <div class="icon">🌱</div>
+        <div>
+          <h2>التدخل الزراعي</h2>
+          <span>40 استشارياً • 3 مراحل متابعة</span>
+        </div>
+      </button>
+      <button class="mode-btn animal" id="btnAnimal" onclick="selectMode('animal')">
+        <div class="icon">🐑</div>
+        <div>
+          <h2>التدخل الحيواني</h2>
+          <span>22 استشارياً • 3 نزولات متابعة</span>
+        </div>
+      </button>
+    </div>
+
+    <div id="welcomePrompt" class="prompt-box">
+      الرجاء اختيار <b>التدخل الزراعي</b> أو <b>التدخل الحيواني</b> أعلاه لعرض المحافظات، وحالة الاستشاريين حسب المراحل، وكشوفات المستفيدين.
+    </div>
+
+    <div id="portalBody" class="hidden">
+      <!-- District Summary -->
+      <div class="section-card no-print">
+        <div class="section-title">
+          <span><span class="step-badge">1</span>ملخص المحافظات والمديريات</span>
+          <span class="muted-note">اضغط على مديريتك لعرض استشارييها</span>
+        </div>
+        <div class="dist-grid" id="distCards"></div>
+      </div>
+
+      <!-- Consultant Filters & Table -->
+      <div class="section-card no-print">
+        <div class="section-title">
+          <span id="consultantSectionTitle"><span class="step-badge">2</span>متابعة إنجاز الاستشاريين حسب المراحل</span>
+          <button class="btn secondary" onclick="resetFilters()">إعادة ضبط الفلاتر</button>
+        </div>
+        <div class="filters-grid">
+          <div class="field">
+            <label>المحافظة / المديرية</label>
+            <select id="fDist" onchange="onDistChange()"></select>
+          </div>
+          <div class="field">
+            <label>اسم الاستشاري</label>
+            <select id="fConsultant" onchange="onConsultantChange()"></select>
+          </div>
+          <div class="field">
+            <label id="lblStageFilter">المرحلة / النزول</label>
+            <select id="fStage" onchange="renderAll()"></select>
+          </div>
+          <div class="field">
+            <label>حالة الإكمال</label>
+            <select id="fStatus" onchange="renderConsultantTable()">
+              <option value="all">الكل</option>
+              <option value="ok">مكتمل فقط</option>
+              <option value="no">ناقص فقط</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap desktop-table" style="max-height: 440px;">
+          <table>
+            <thead>
+              <tr id="consultantThead"></tr>
+            </thead>
+            <tbody id="consultantTbody"></tbody>
+          </table>
+        </div>
+        <div class="mobile-cards" id="consultantCardsMobile"></div>
+        <p class="muted-note" style="margin:8px 0 0;">* اضغط على اسم أي استشاري لعرض قائمة المستفيدين الذين رفعهم.</p>
+      </div>
+
+      <!-- Beneficiaries Table -->
+      <div class="section-card" id="benCard">
+        <div class="section-title">
+          <span id="benTitle"><span class="step-badge">3</span>قائمة المستفيدين</span>
+          <div class="no-print" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; width:100%; justify-content:flex-end;">
+            <input type="text" id="fSearch" placeholder="ابحث باسم المستفيد أو الاستشاري..." oninput="renderBeneficiaryTable()" style="padding:11px 13px; border:1px solid #cbd5e1; border-radius:10px; font-family:inherit; font-size:.95rem; min-width:240px; flex:1;" />
+            <div class="export-group" style="display:flex; gap:8px;">
+              <button class="btn excel" onclick="exportBenExcel()">📊 تصدير Excel</button>
+              <button class="btn pdf" onclick="exportBenPdf()">📄 حفظ PDF</button>
+            </div>
+          </div>
+        </div>
+        <div class="table-wrap desktop-table" style="max-height: 520px;">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th class="right">اسم المستفيد</th>
+                <th class="right">الاستشاري</th>
+                <th>المديرية</th>
+                <th id="thStageCol">المرحلة</th>
+                <th class="right">تفاصيل التدخل</th>
+                <th>تاريخ الرفع</th>
+              </tr>
+            </thead>
+            <tbody id="benTbody"></tbody>
+          </table>
+        </div>
+        <div class="mobile-cards" id="benCardsMobile"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PORTAL_DATA = __PORTAL_DATA_JSON__;
+    document.getElementById('lastUpdated').textContent = `آخر تحديث من KoboToolbox: ${PORTAL_DATA.generatedAt} (مستبعد السجلات غير المقبولة)`;
+
+    let currentMode = null;
+    let currentBenRows = [];
+
+    function stageLabels() {
+      return currentMode === 'agri'
+        ? { 1: 'المرحلة 1', 2: 'المرحلة 2', 3: 'المرحلة 3' }
+        : { 1: 'النزول 1', 2: 'النزول 2', 3: 'النزول 3' };
+    }
+
+    function selectMode(mode) {
+      currentMode = mode;
+      document.documentElement.style.setProperty('--primary', mode === 'agri' ? '#0f766e' : '#b45309');
+      document.getElementById('btnAgri').classList.toggle('active', mode === 'agri');
+      document.getElementById('btnAnimal').classList.toggle('active', mode === 'animal');
+      document.getElementById('welcomePrompt').classList.add('hidden');
+      document.getElementById('portalBody').classList.remove('hidden');
+
+      const ds = PORTAL_DATA[mode];
+      const dists = [...new Set(ds.targets.map(t => t.dist))];
+
+      const fDist = document.getElementById('fDist');
+      fDist.innerHTML = `<option value="all">جميع المديريات (${dists.length})</option>` +
+        dists.map(d => `<option value="${d}">${d}</option>`).join('');
+
+      const sl = stageLabels();
+      const fStage = document.getElementById('fStage');
+      fStage.innerHTML = `<option value="all">جميع المراحل / النزولات</option>` +
+        `<option value="1">${sl[1]}</option><option value="2">${sl[2]}</option><option value="3">${sl[3]}</option>`;
+
+      document.getElementById('lblStageFilter').textContent = mode === 'agri' ? 'المرحلة' : 'النزول';
+      document.getElementById('thStageCol').textContent = mode === 'agri' ? 'المرحلة' : 'النزول';
+      document.getElementById('fStatus').value = 'all';
+      document.getElementById('fSearch').value = '';
+
+      populateConsultants('all');
+      renderAll();
+    }
+
+    function populateConsultants(distVal) {
+      const ds = PORTAL_DATA[currentMode];
+      const list = distVal === 'all' ? ds.targets : ds.targets.filter(t => t.dist === distVal);
+      const sel = document.getElementById('fConsultant');
+      sel.innerHTML = `<option value="all">جميع الاستشاريين (${list.length})</option>` +
+        list.map(t => `<option value="${t.user}">${t.user}</option>`).join('');
+    }
+
+    function onDistChange() {
+      populateConsultants(document.getElementById('fDist').value);
+      renderAll();
+    }
+
+    function onConsultantChange() {
+      renderAll();
+    }
+
+    function pickDistrict(dist) {
+      document.getElementById('fDist').value = dist;
+      populateConsultants(dist);
+      renderAll();
+    }
+
+    function pickConsultant(name) {
+      const t = PORTAL_DATA[currentMode].targets.find(x => x.user === name);
+      if (t) {
+        document.getElementById('fDist').value = t.dist;
+        populateConsultants(t.dist);
+        document.getElementById('fConsultant').value = name;
+      }
+      renderAll();
+      document.getElementById('benCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function resetFilters() {
+      document.getElementById('fDist').value = 'all';
+      populateConsultants('all');
+      document.getElementById('fStage').value = 'all';
+      document.getElementById('fStatus').value = 'all';
+      document.getElementById('fSearch').value = '';
+      renderAll();
+    }
+
+    function getConsultantStats() {
+      const ds = PORTAL_DATA[currentMode];
+      const map = new Map();
+      for (const t of ds.targets) {
+        map.set(t.user, { user: t.user, dist: t.dist, target: t.target, s1: 0, s2: 0, s3: 0 });
+      }
+      for (const r of ds.rows) {
+        const item = map.get(r.c);
+        if (!item) continue;
+        if (r.s === 1) item.s1++;
+        else if (r.s === 2) item.s2++;
+        else if (r.s === 3) item.s3++;
+      }
+      return [...map.values()];
+    }
+
+    function renderDistCards(stats) {
+      const sl = stageLabels();
+      const byDist = new Map();
+      for (const st of stats) {
+        if (!byDist.has(st.dist)) byDist.set(st.dist, { dist: st.dist, count: 0, target: 0, s1: 0, s2: 0, s3: 0 });
+        const d = byDist.get(st.dist);
+        d.count++; d.target += st.target; d.s1 += st.s1; d.s2 += st.s2; d.s3 += st.s3;
+      }
+      const el = document.getElementById('distCards');
+      el.innerHTML = [...byDist.values()].map(d => `
+        <div class="dist-card" onclick="pickDistrict('${d.dist}')">
+          <h3>${d.dist} <span class="muted-note">(${d.count} استشاري • المستهدف ${d.target})</span></h3>
+          <div class="dist-stats">
+            <div class="dist-stat"><span>${sl[1]}</span><b>${d.s1} / ${d.target}</b></div>
+            <div class="dist-stat"><span>${sl[2]}</span><b>${d.s2} / ${d.target}</b></div>
+            <div class="dist-stat"><span>${sl[3]}</span><b>${d.s3} / ${d.target}</b></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function badgeHtml(val, target) {
+      if (val >= target) return `<b>${val}</b> <span class="badge ok">مكتمل</span>`;
+      return `<b>${val}</b> <span class="badge no">ناقص (${target - val})</span>`;
+    }
+
+    function renderConsultantTable(stats) {
+      if (!stats) stats = getConsultantStats();
+      const sl = stageLabels();
+      const fDist = document.getElementById('fDist').value;
+      const fCon = document.getElementById('fConsultant').value;
+      const fStage = document.getElementById('fStage').value;
+      const fStatus = document.getElementById('fStatus').value;
+
+      const thead = document.getElementById('consultantThead');
+      if (fStage === 'all') {
+        thead.innerHTML = `<th>#</th><th class="right">الاستشاري</th><th>المديرية</th><th>المستهدف</th><th>${sl[1]}</th><th>${sl[2]}</th><th>${sl[3]}</th>`;
+      } else {
+        thead.innerHTML = `<th>#</th><th class="right">الاستشاري</th><th>المديرية</th><th>المستهدف</th><th>${sl[fStage]}</th><th>الحالة</th>`;
+      }
+
+      const filtered = stats.filter(st => {
+        if (fDist !== 'all' && st.dist !== fDist) return false;
+        if (fCon !== 'all' && st.user !== fCon) return false;
+        if (fStatus !== 'all') {
+          const checkVal = fStage === '1' ? st.s1 : fStage === '2' ? st.s2 : fStage === '3' ? st.s3 : Math.min(st.s1, st.s2);
+          const isOk = checkVal >= st.target;
+          if (fStatus === 'ok' && !isOk) return false;
+          if (fStatus === 'no' && isOk) return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById('consultantTbody');
+      const mCards = document.getElementById('consultantCardsMobile');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7">لا توجد نتائج مطابقة للفلتر الحالي</td></tr>`;
+        mCards.innerHTML = `<div class="m-card" style="text-align:center;">لا توجد نتائج مطابقة للفلتر الحالي</div>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((st, idx) => {
+        const selCls = fCon === st.user ? 'clickable selected' : 'clickable';
+        if (fStage === 'all') {
+          return `<tr class="${selCls}" onclick="pickConsultant('${st.user.replace(/'/g, "\\'")}')">
+            <td>${idx + 1}</td>
+            <td class="right"><b>${st.user}</b></td>
+            <td>${st.dist}</td>
+            <td><b>${st.target}</b></td>
+            <td>${badgeHtml(st.s1, st.target)}</td>
+            <td>${badgeHtml(st.s2, st.target)}</td>
+            <td>${badgeHtml(st.s3, st.target)}</td>
+          </tr>`;
+        } else {
+          const val = fStage === '1' ? st.s1 : fStage === '2' ? st.s2 : st.s3;
+          const ok = val >= st.target;
+          return `<tr class="${selCls}" onclick="pickConsultant('${st.user.replace(/'/g, "\\'")}')">
+            <td>${idx + 1}</td>
+            <td class="right"><b>${st.user}</b></td>
+            <td>${st.dist}</td>
+            <td><b>${st.target}</b></td>
+            <td><b>${val}</b></td>
+            <td><span class="badge ${ok ? 'ok' : 'no'}">${ok ? 'مكتمل' : 'ناقص (' + (st.target - val) + ')'}</span></td>
+          </tr>`;
+        }
+      }).join('');
+
+      mCards.innerHTML = filtered.map((st, idx) => {
+        const selCls = fCon === st.user ? 'm-card selected' : 'm-card';
+        const box = (lbl, val) => {
+          const ok = val >= st.target;
+          return `<div class="m-stage-box ${ok ? 'ok' : 'no'}">
+            <span class="m-stage-lbl">${lbl}</span>
+            <span class="m-stage-val">${val} / ${st.target}</span>
+            <span class="badge ${ok ? 'ok' : 'no'}">${ok ? 'مكتمل ✓' : 'ناقص ' + (st.target - val)}</span>
+          </div>`;
+        };
+        const stagesHtml = fStage === 'all'
+          ? `<div class="m-stages">${box(sl[1], st.s1)}${box(sl[2], st.s2)}${box(sl[3], st.s3)}</div>`
+          : `<div class="m-stages" style="grid-template-columns:1fr;">${box(sl[fStage], fStage === '1' ? st.s1 : fStage === '2' ? st.s2 : st.s3)}</div>`;
+        return `<div class="${selCls}">
+          <div class="m-card-head">
+            <div>
+              <div class="m-card-name">${idx + 1}. ${st.user}</div>
+              <div class="m-card-sub">${st.dist} • المطلوب: <b>${st.target}</b></div>
+            </div>
+          </div>
+          ${stagesHtml}
+          <button class="btn" onclick="pickConsultant('${st.user.replace(/'/g, "\\'")}')">👁️ عرض المستفيدين</button>
+        </div>`;
+      }).join('');
+    }
+
+    function renderBeneficiaryTable() {
+      const ds = PORTAL_DATA[currentMode];
+      const sl = stageLabels();
+      const fDist = document.getElementById('fDist').value;
+      const fCon = document.getElementById('fConsultant').value;
+      const fStage = document.getElementById('fStage').value;
+      const q = (document.getElementById('fSearch').value || '').trim().toLowerCase();
+
+      currentBenRows = ds.rows.filter(r => {
+        if (fDist !== 'all' && r.d !== fDist) return false;
+        if (fCon !== 'all' && r.c !== fCon) return false;
+        if (fStage !== 'all' && String(r.s) !== fStage) return false;
+        if (q && !(r.n.toLowerCase().includes(q) || (r.p || '').includes(q) || (r.c || '').toLowerCase().includes(q))) return false;
+        return true;
+      });
+
+      const titleParts = ['قائمة المستفيدين'];
+      if (fCon !== 'all') titleParts.push(`— ${fCon}`);
+      else if (fDist !== 'all') titleParts.push(`— ${fDist}`);
+      if (fStage !== 'all') titleParts.push(`(${sl[fStage]})`);
+      titleParts.push(`[${currentBenRows.length} مستفيد]`);
+      document.getElementById('benTitle').innerHTML = `<span class="step-badge">3</span>` + titleParts.join(' ');
+
+      const tbody = document.getElementById('benTbody');
+      const mBen = document.getElementById('benCardsMobile');
+      if (currentBenRows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7">لا توجد سجلات مستفيدين مطابقة للفلتر الحالي</td></tr>`;
+        mBen.innerHTML = `<div class="m-card" style="text-align:center;">لا توجد سجلات مستفيدين مطابقة للفلتر الحالي</div>`;
+        return;
+      }
+
+      const maxRender = 1500;
+      const slice = currentBenRows.slice(0, maxRender);
+      tbody.innerHTML = slice.map((r, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td class="right"><b>${r.n || '-'}</b></td>
+          <td class="right">${r.c}</td>
+          <td>${r.d}</td>
+          <td><span class="badge ok">${sl[r.s]}</span></td>
+          <td class="right">${r.info || '-'}</td>
+          <td>${r.dt || '-'}</td>
+        </tr>
+      `).join('');
+
+      mBen.innerHTML = slice.slice(0, 300).map((r, i) => `
+        <div class="m-card">
+          <div class="m-ben-row">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <b style="font-size:1.05rem;">${i + 1}. ${r.n || '-'}</b>
+              <span class="badge ok">${sl[r.s]}</span>
+            </div>
+            <div class="m-ben-meta">
+              <span>👤 الاستشاري: <b>${r.c}</b></span>
+              <span>📍 ${r.d}</span>
+            </div>
+            <div class="m-ben-meta">
+              <span>📌 ${r.info || '-'}</span>
+              <span>📅 ${r.dt || '-'}</span>
+            </div>
+          </div>
+        </div>
+      `).join('') + (currentBenRows.length > 300 ? `<div class="m-card" style="text-align:center;">يتم عرض أول 300 مستفيد على الجوال — اختر استشارياً محدداً أو صدّر Excel/PDF لعرض الكل (${currentBenRows.length}).</div>` : '');
+    }
+
+    function exportBenExcel() {
+      const sl = stageLabels();
+      const headers = ['#', 'اسم المستفيد', 'الاستشاري', 'المديرية', 'المرحلة', 'التفاصيل', 'تاريخ الرفع'];
+      const data = [headers];
+      currentBenRows.forEach((r, i) => {
+        data.push([i + 1, r.n || '', r.c || '', r.d || '', sl[r.s] || '', r.info || '', r.dt || '']);
+      });
+      if (typeof XLSX !== 'undefined') {
+        const ws = XLSX.utils.aoa_to_sheet(data);
+        ws['!cols'] = [{wch:6},{wch:28},{wch:26},{wch:20},{wch:14},{wch:24},{wch:14}];
+        const wb = XLSX.utils.book_new();
+        wb.Workbook = { Views: [{ RTL: true }] };
+        XLSX.utils.book_append_sheet(wb, ws, 'المستفيدون');
+        XLSX.writeFile(wb, `المستفيدون_${currentMode}.xlsx`);
+      } else {
+        const lines = data.map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+        const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `المستفيدون_${currentMode}.csv`;
+        a.click();
+      }
+    }
+
+    function exportBenPdf() {
+      window.print();
+    }
+
+    function renderAll() {
+      const stats = getConsultantStats();
+      renderDistCards(stats);
+      renderConsultantTable(stats);
+      renderBeneficiaryTable();
+    }
+  </script>
+</body>
+</html>
