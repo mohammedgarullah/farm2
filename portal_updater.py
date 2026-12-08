@@ -83,6 +83,23 @@ def norm_ar(s: str) -> str:
     return s.replace("ة", "ه").replace("أ", "ا").replace("إ", "ا").replace("آ", "ا").replace("ى", "ي")
 
 
+DIST_MAP = {
+    "zingibar": "زنجبار - أبين",
+    "tarim": "تريم - حضرموت",
+    "seiyun": "سيئون - حضرموت",
+    "marib_alwadi": "مأرب الوادي - مأرب",
+}
+
+
+def safe_num(val):
+    if val is None or str(val).strip() == "":
+        return None
+    try:
+        return float(str(val).strip())
+    except ValueError:
+        return None
+
+
 def map_agri(gov: str, raw: str):
     k = norm_ar(raw)
     if gov == "abyan":
@@ -206,64 +223,211 @@ def fetch_all(uid: str, fields: list):
 def main():
     agri_raw = fetch_all(AGRI_UID, [
         "_id", "_submission_time", "_validation_status",
-        "consultant_info/governorate", "consultant_info/consultant_name",
-        "__002", "beneficiary_info/farmer_name", "group_gr2rs78/__005", "__038"
+        "consultant_info/governorate", "consultant_info/district", "consultant_info/consultant_name",
+        "__002", "beneficiary_info/farmer_name", "beneficiary_info/age", "_56465", "group_gr2rs78/__005", "__038", "__040", "__041",
+        "group_gr2rs78/__008", "group_gr2rs78/__009", "group_gr2rs78/_878654654", "group_gr2rs78/__010", "group_gr2rs78/__011",
+        "group_gr2rs78/__012", "group_gr2rs78/__013", "group_gr2rs78/__014", "group_gr2rs78/__015", "group_gr2rs78/__016", "group_gr2rs78/__017",
+        "group_ut3rl41/__033", "group_ut3rl41/__034", "group_ut3rl41/__035", "group_ut3rl41/__036"
     ])
     animal_raw = fetch_all(ANIMAL_UID, [
         "_id", "_submission_time", "_validation_status",
         "consultant_info/district", "consultant_info/consultant_name",
-        "_7896", "beneficiary_info/farmer_name",
-        "intervention_info/intervention_type", "tasmeen_group/sheep_count_buy", "tarbiya_group/sheep_count_start"
+        "_7896", "beneficiary_info/farmer_name", "beneficiary_info/age",
+        "intervention_info/intervention_type",
+        "tasmeen_group/sheep_count_buy", "tasmeen_group/avg_buy_price", "tasmeen_group/avg_sell_price", "tasmeen_group/dead_sheep_tasmeen",
+        "tarbiya_group/sheep_count_start", "tarbiya_group/newborn_count", "tarbiya_group/milk_qty", "tarbiya_group/dead_sheep_tarbiya",
+        "management_info/revenue_before", "management_info/revenue_after", "management_info/permanent_workers", "management_info/seasonal_workers"
     ])
 
     agri_dist = {t["user"]: t["dist"] for t in AGRI_TARGETS}
     animal_dist = {t["user"]: t["dist"] for t in ANIMAL_TARGETS}
+
+    alerts = []
+
+    def add_alert(form_t, uid, rid, dist, cons, stage, farmer, field, val, reason, sev, dt):
+        alerts.append({
+            "form": form_t, "uid": uid, "id": rid, "dist": dist, "cons": cons,
+            "stage": stage, "farmer": farmer, "field": field, "val": val,
+            "reason": reason, "sev": sev, "dt": dt
+        })
+
+    def check_farmer_name(form_t, uid, rid, dist, cons, stage, farmer, dt):
+        if not farmer:
+            add_alert(form_t, uid, rid, dist, cons, stage, "-", "اسم المستفيد", "(فارغ)", "اسم المستفيد غير مكتمل (أحادي/ثنائي أو يحتوي أرقاماً)", "عالي", dt)
+            return
+        words = farmer.split()
+        has_digits = bool(re.search(r"[\d\u0660-\u0669]", farmer))
+        is_too_short = (len(words) == 1 and len(farmer) < 12) or (len(words) == 2 and len(farmer.replace(" ", "")) < 12)
+        if has_digits or is_too_short:
+            add_alert(form_t, uid, rid, dist, cons, stage, farmer, "اسم المستفيد", farmer, "اسم المستفيد غير مكتمل (أحادي/ثنائي أو يحتوي أرقاماً)", "متوسط", dt)
+
+    crop_rules = [
+        ("group_gr2rs78/__008", "كمية الذرة المستلمة", 10.0),
+        ("group_gr2rs78/__010", "كمية الذرة المستلمة", 10.0),
+        ("group_gr2rs78/__009", "كمية اللوبيا المستلمة", 10.0),
+        ("group_gr2rs78/_878654654", "كمية الدخن المستلمة", 5.0),
+        ("group_gr2rs78/__011", "كمية السمسم المستلمة", 5.0),
+        ("group_gr2rs78/__012", "كمية الباميا المستلمة", None),
+        ("group_gr2rs78/__013", "كمية البصل المستلمة", 0.5),
+        ("group_gr2rs78/__014", "كمية الطماطم المستلمة", 2800.0),
+        ("group_gr2rs78/__015", "كمية الفلفل الحار المستلمة", 2800.0),
+        ("group_gr2rs78/__016", "كمية الكوسا المستلمة", 0.45),
+        ("group_gr2rs78/__017", "كمية البونيكام المستلمة", 0.25),
+    ]
 
     agri_rows = []
     for r in agri_raw:
         vs = (r.get("_validation_status") or {}).get("uid", "")
         if vs == "validation_status_not_approved":
             continue
-        c = map_agri(str(r.get("consultant_info/governorate", "")), str(r.get("consultant_info/consultant_name", "")))
-        if not c:
-            continue
+        gov = str(r.get("consultant_info/governorate", ""))
+        dc = str(r.get("consultant_info/district", ""))
+        raw_c = str(r.get("consultant_info/consultant_name", ""))
+        c = map_agri(gov, raw_c)
         st_code = str(r.get("__002", ""))
         st_num = 1 if st_code == "/" else (2 if st_code == "*" else (3 if st_code == "-" else 0))
-        if st_num == 0:
-            continue
-        crop_code = str(r.get("group_gr2rs78/__005", ""))
-        crop = {"__": "حبوب", "__1": "خضروات", "__2": "أعلاف"}.get(crop_code, "-")
-        area = str(r.get("__038", "") or "")
-        info = f"{crop} ({area} م²)" if area else crop
         dt = str(r.get("_submission_time", ""))[:10]
         name = re.sub(r"\s+", " ", str(r.get("beneficiary_info/farmer_name", ""))).strip()
-        agri_rows.append({"c": c, "d": agri_dist[c], "s": st_num, "n": name, "info": info, "dt": dt})
+
+        if c and st_num != 0:
+            crop_code = str(r.get("group_gr2rs78/__005", ""))
+            crop = {"__": "حبوب", "__1": "خضروات", "__2": "أعلاف"}.get(crop_code, "-")
+            area = str(r.get("__038", "") or "")
+            info = f"{crop} ({area} م²)" if area else crop
+            agri_rows.append({"c": c, "d": agri_dist[c], "s": st_num, "n": name, "info": info, "dt": dt})
+
+        # DQA checks for agri
+        dqa_dist = DIST_MAP.get(dc, dc)
+        dqa_cons = c or raw_c.strip()
+        dqa_stage = {"/": "المرحلة 1", "*": "المرحلة 2", "-": "المرحلة 3"}.get(st_code, "غير محدد")
+        check_farmer_name("زراعي", AGRI_UID, r["_id"], dqa_dist, dqa_cons, dqa_stage, name, dt)
+
+        for col, lbl, exp in crop_rules:
+            raw_q = r.get(col)
+            if raw_q is None or str(raw_q).strip() == "":
+                continue
+            target_q = (1.0 if gov == "marib" else 2.0) if exp is None else exp
+            num_q = safe_num(raw_q)
+            if num_q is None or abs(num_q - target_q) > 0.001:
+                add_alert("زراعي", AGRI_UID, r["_id"], dqa_dist, dqa_cons, dqa_stage, name, lbl, str(raw_q).strip(), f"كمية غير مطابقة للمعتمد (المفترض {target_q:g})", "متوسط", dt)
+
+        if str(r.get("_56465", "")) == "AUTOMATIC54654":
+            raw_area = r.get("__038")
+            area_v = safe_num(raw_area)
+            if area_v is not None:
+                if 0 < area_v < 1000:
+                    add_alert("زراعي", AGRI_UID, r["_id"], dqa_dist, dqa_cons, dqa_stage, name, "المساحة بالمتر المربع", f"{area_v:g} م²", "مساحة صغيرة جداً (< 1000 م²)", "عالي", dt)
+                elif area_v > 20000:
+                    add_alert("زراعي", AGRI_UID, r["_id"], dqa_dist, dqa_cons, dqa_stage, name, "المساحة بالمتر المربع", f"{area_v:g} م²", "مساحة كبيرة جداً (> 20,000 م²)", "عالي", dt)
+            elif raw_area and str(raw_area).strip():
+                add_alert("زراعي", AGRI_UID, r["_id"], dqa_dist, dqa_cons, dqa_stage, name, "المساحة بالمتر المربع", str(raw_area), "قيمة غير رقمية في المساحة", "متوسط", dt)
+
+            pw = safe_num(r.get("__040"))
+            sw = safe_num(r.get("__041"))
+            if pw is not None and pw > 20:
+                add_alert("زراعي", AGRI_UID, r["_id"], dqa_dist, dqa_cons, dqa_stage, name, "العمالة الثابتة", f"{pw:g}", "عدد عمالة ثابتة مرتفع جداً (> 20)", "متوسط", dt)
+            if sw is not None and sw > 30:
+                add_alert("زراعي", AGRI_UID, r["_id"], dqa_dist, dqa_cons, dqa_stage, name, "العمالة الموسمية", f"{sw:g}", "عدد عمالة موسمية مرتفع جداً (> 30)", "متوسط", dt)
+
+            if st_code == "-":
+                q33 = safe_num(r.get("group_ut3rl41/__033"))
+                rev35 = safe_num(r.get("group_ut3rl41/__035"))
+                if q33 is not None and q33 > 50000:
+                    add_alert("زراعي", AGRI_UID, r["_id"], dqa_dist, dqa_cons, dqa_stage, name, "كمية الحصاد", f"{q33:g}", "كمية حصاد مبالغ فيها (> 50,000)", "عالي", dt)
+                if rev35 is not None and rev35 > 50000000:
+                    add_alert("زراعي", AGRI_UID, r["_id"], dqa_dist, dqa_cons, dqa_stage, name, "عائد الحصاد", f"{rev35:g}", "مبلغ عائد ضخم جداً (> 50 مليون)", "عالي", dt)
+
+        if st_code == "/":
+            age = safe_num(r.get("beneficiary_info/age"))
+            if age is not None and (age < 16 or age >= 100):
+                add_alert("زراعي", AGRI_UID, r["_id"], dqa_dist, dqa_cons, dqa_stage, name, "العمر", f"{age:g}", "عمر غير منطقي (أقل من 16 أو 3 أرقام)", "متوسط", dt)
 
     animal_rows = []
     for r in animal_raw:
         vs = (r.get("_validation_status") or {}).get("uid", "")
         if vs == "validation_status_not_approved":
             continue
-        c = map_animal(str(r.get("consultant_info/district", "")), str(r.get("consultant_info/consultant_name", "")))
-        if not c:
-            continue
+        dc = str(r.get("consultant_info/district", ""))
+        raw_c = str(r.get("consultant_info/consultant_name", ""))
+        c = map_animal(dc, raw_c)
         nz = str(r.get("_7896", ""))
         st_num = 1 if nz == "AUTOMA25TIC" else (2 if nz == "AUTO5MATIC" else (3 if nz == "AUTO98MATIC" else 0))
-        if st_num == 0:
-            continue
-        itype = str(r.get("intervention_info/intervention_type", ""))
-        act = "تسمين" if itype in ("tasmeen", "fattening") else ("تربية" if itype in ("tarbiya", "breeding") else "ثروة حيوانية")
-        sc = str(r.get("tasmeen_group/sheep_count_buy") or r.get("tarbiya_group/sheep_count_start") or "")
-        info = f"{act} ({sc} رأس)" if sc else act
         dt = str(r.get("_submission_time", ""))[:10]
         name = re.sub(r"\s+", " ", str(r.get("beneficiary_info/farmer_name", ""))).strip()
-        animal_rows.append({"c": c, "d": animal_dist[c], "s": st_num, "n": name, "info": info, "dt": dt})
+
+        if c and st_num != 0:
+            itype = str(r.get("intervention_info/intervention_type", ""))
+            act = "تسمين" if itype in ("tasmeen", "fattening") else ("تربية" if itype in ("tarbiya", "breeding") else "ثروة حيوانية")
+            sc = str(r.get("tasmeen_group/sheep_count_buy") or r.get("tarbiya_group/sheep_count_start") or "")
+            info = f"{act} ({sc} رأس)" if sc else act
+            animal_rows.append({"c": c, "d": animal_dist[c], "s": st_num, "n": name, "info": info, "dt": dt})
+
+        # DQA checks for animal
+        dqa_dist = DIST_MAP.get(dc, dc)
+        dqa_cons = c or raw_c.strip()
+        dqa_stage = {"AUTOMA25TIC": "النزول 1", "AUTO5MATIC": "النزول 2", "AUTO98MATIC": "النزول 3"}.get(nz, "غير محدد")
+        check_farmer_name("حيواني", ANIMAL_UID, r["_id"], dqa_dist, dqa_cons, dqa_stage, name, dt)
+
+        sb = safe_num(r.get("tasmeen_group/sheep_count_buy"))
+        ss = safe_num(r.get("tarbiya_group/sheep_count_start"))
+        if sb is not None and (sb < 5 or sb > 35):
+            add_alert("حيواني", ANIMAL_UID, r["_id"], dqa_dist, dqa_cons, dqa_stage, name, "أغنام التسمين (شراء)", f"{sb:g}", "عدد أغنام خارج النطاق (5–35)", "عالي", dt)
+        if ss is not None and (ss < 5 or ss > 35):
+            add_alert("حيواني", ANIMAL_UID, r["_id"], dqa_dist, dqa_cons, dqa_stage, name, "أغنام التربية (بدء)", f"{ss:g}", "عدد أغنام خارج النطاق (5–35)", "عالي", dt)
+
+        nb = safe_num(r.get("tarbiya_group/newborn_count"))
+        if nb is not None and nb > 15:
+            add_alert("حيواني", ANIMAL_UID, r["_id"], dqa_dist, dqa_cons, dqa_stage, name, "عدد المواليد", f"{nb:g}", "عدد مواليد غير منطقي (> 15)", "عالي", dt)
+
+        dtas = safe_num(r.get("tasmeen_group/dead_sheep_tasmeen"))
+        dtar = safe_num(r.get("tarbiya_group/dead_sheep_tarbiya"))
+        if dtas is not None and dtas > 10:
+            add_alert("حيواني", ANIMAL_UID, r["_id"], dqa_dist, dqa_cons, dqa_stage, name, "النفوق (تسمين)", f"{dtas:g}", "عدد نفوق مرتفع جداً (> 10)", "عالي", dt)
+        if dtar is not None and dtar > 10:
+            add_alert("حيواني", ANIMAL_UID, r["_id"], dqa_dist, dqa_cons, dqa_stage, name, "النفوق (تربية)", f"{dtar:g}", "عدد نفوق مرتفع جداً (> 10)", "عالي", dt)
+
+        bp = safe_num(r.get("tasmeen_group/avg_buy_price"))
+        sp = safe_num(r.get("tasmeen_group/avg_sell_price"))
+        if bp is not None and bp > 0 and (bp < 20000 or bp > 500000):
+            add_alert("حيواني", ANIMAL_UID, r["_id"], dqa_dist, dqa_cons, dqa_stage, name, "متوسط سعر الشراء", f"{bp:g}", "سعر غير منطقي (خارج 20 ألف – 500 ألف)", "عالي", dt)
+        if sp is not None and sp > 0 and (sp < 20000 or sp > 700000):
+            add_alert("حيواني", ANIMAL_UID, r["_id"], dqa_dist, dqa_cons, dqa_stage, name, "متوسط سعر البيع", f"{sp:g}", "سعر غير منطقي (خارج 20 ألف – 700 ألف)", "عالي", dt)
+
+        milk = safe_num(r.get("tarbiya_group/milk_qty"))
+        if milk is not None and milk > 200:
+            add_alert("حيواني", ANIMAL_UID, r["_id"], dqa_dist, dqa_cons, dqa_stage, name, "كمية الحليب", f"{milk:g}", "كمية حليب مبالغ فيها (> 200)", "متوسط", dt)
+
+        rb = safe_num(r.get("management_info/revenue_before"))
+        ra = safe_num(r.get("management_info/revenue_after"))
+        if rb is not None and rb > 50000000:
+            add_alert("حيواني", ANIMAL_UID, r["_id"], dqa_dist, dqa_cons, dqa_stage, name, "الإيراد قبل التدخل", f"{rb:g}", "مبلغ مبالغ فيه (> 50 مليون)", "عالي", dt)
+        if ra is not None and ra > 50000000:
+            add_alert("حيواني", ANIMAL_UID, r["_id"], dqa_dist, dqa_cons, dqa_stage, name, "الإيراد بعد التدخل", f"{ra:g}", "مبلغ مبالغ فيه (> 50 مليون)", "عالي", dt)
+
+        pw_a = safe_num(r.get("management_info/permanent_workers"))
+        sw_a = safe_num(r.get("management_info/seasonal_workers"))
+        if pw_a is not None and pw_a > 20:
+            add_alert("حيواني", ANIMAL_UID, r["_id"], dqa_dist, dqa_cons, dqa_stage, name, "عمالة ثابتة", f"{pw_a:g}", "عدد عمالة ثابتة مرتفع جداً (> 20)", "متوسط", dt)
+        if sw_a is not None and sw_a > 30:
+            add_alert("حيواني", ANIMAL_UID, r["_id"], dqa_dist, dqa_cons, dqa_stage, name, "عمالة موسمية", f"{sw_a:g}", "عدد عمالة موسمية مرتفع جداً (> 30)", "متوسط", dt)
+
+        if nz == "AUTOMA25TIC":
+            age = safe_num(r.get("beneficiary_info/age"))
+            if age is not None and (age < 16 or age >= 100):
+                add_alert("حيواني", ANIMAL_UID, r["_id"], dqa_dist, dqa_cons, dqa_stage, name, "العمر", f"{age:g}", "عمر غير منطقي (أقل من 16 أو 3 أرقام)", "متوسط", dt)
 
     yemen_tz = timezone(timedelta(hours=3))
+    gen_at = datetime.now(yemen_tz).strftime("%Y-%m-%d %H:%M")
     payload = {
-        "generatedAt": datetime.now(yemen_tz).strftime("%Y-%m-%d %H:%M"),
+        "generatedAt": gen_at,
         "agri": {"targets": AGRI_TARGETS, "rows": agri_rows},
         "animal": {"targets": ANIMAL_TARGETS, "rows": animal_rows},
+        "dqa": {
+            "generatedAt": gen_at,
+            "totalAgri": len(agri_raw),
+            "totalAnimal": len(animal_raw),
+            "alerts": alerts,
+        },
     }
 
     with open("template.html", "r", encoding="utf-8") as f:
@@ -272,7 +436,7 @@ def main():
     out_html = tpl.replace("__PORTAL_DATA_JSON__", json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
     with open("index.html", "w", encoding="utf-8") as f:
         f.write(out_html)
-    print(f"Updated index.html: {len(agri_rows)} agri, {len(animal_rows)} animal")
+    print(f"Updated index.html: {len(agri_rows)} agri, {len(animal_rows)} animal, {len(alerts)} dqa alerts")
 
 
 if __name__ == "__main__":
