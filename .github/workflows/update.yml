@@ -2,7 +2,7 @@ name: Auto Update AVCDP Portal
 
 on:
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '*/5 * * * *'
   workflow_dispatch:
   repository_dispatch:
     types: [kobo-update]
