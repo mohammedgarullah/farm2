@@ -161,9 +161,53 @@
     .m-ben-meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: .88rem; color: #334155; }
     .phone-link { color: #0369a1; font-weight: 800; text-decoration: none; }
 
+    /* Unified Top Navigation Tabs */
+    .main-nav {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+      margin-bottom: 18px;
+    }
+    .main-tab {
+      background: var(--card); border: 2px solid var(--border);
+      border-radius: 14px; padding: 14px 16px; cursor: pointer;
+      font-family: inherit; font-size: 1.02rem; font-weight: 800;
+      color: var(--text); display: flex; align-items: center;
+      justify-content: center; gap: 10px; transition: all .18s ease;
+      box-shadow: 0 2px 6px rgba(0,0,0,.04); min-height: 56px;
+    }
+    .main-tab:hover { transform: translateY(-1px); box-shadow: 0 5px 14px rgba(0,0,0,.08); }
+    .main-tab.active.portal-tab { border-color: #0f766e; background: #0f766e; color: #fff; }
+    .main-tab.active.dqa-tab { border-color: #b91c1c; background: #991b1b; color: #fff; }
+    .tab-cnt {
+      background: #fee2e2; color: #b91c1c; padding: 2px 9px;
+      border-radius: 999px; font-size: .82rem; font-weight: 800;
+    }
+    .main-tab.active.dqa-tab .tab-cnt { background: #fff; color: #991b1b; }
+
+    /* DQA Styles */
+    .dqa-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .dqa-kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; text-align: center; }
+    .dqa-kpi b { display: block; font-size: 1.6rem; color: #b91c1c; }
+    .sev-high { background: #fee2e2; color: #b91c1c; }
+    .sev-med { background: #fef3c7; color: #b45309; }
+    .vis-track { background: #f1f5f9; border-radius: 999px; height: 10px; width: 100%; min-width: 90px; overflow: hidden; }
+    .vis-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #d97706, #b91c1c); }
+    .cons-sum-row { cursor: pointer; }
+    .cons-sum-row:hover td { background: #fef2f2; }
+    .cons-sum-row.active td { background: #fee2e2; font-weight: 800; }
+    .m-card.high { border-color: #fca5a5; }
+    .m-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .m-alert-box { background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 10px; margin: 8px 0; }
+    .m-meta { font-size: .92rem; color: #334155; margin: 4px 0; }
+    .fix-input { width: 100%; padding: 10px 12px; border: 2px solid #94a3b8; border-radius: 9px; font-family: inherit; font-size: .95rem; margin-top: 8px; background: #f8fafc; }
+    .fix-input:focus { border-color: #15803d; outline: none; background: #fff; }
+    .btn.copy { background: #15803d; width: 100%; margin-top: 8px; font-size: .98rem; }
+
     @media (max-width: 820px) {
       body { font-size: 17px; }
-      header h1 { font-size: 1.3rem; }
+      header h1 { font-size: 1.25rem; }
+      .main-nav { grid-template-columns: 1fr; gap: 8px; }
+      .main-tab { font-size: .98rem; padding: 12px; min-height: 50px; }
+      .dqa-kpis { grid-template-columns: repeat(2, 1fr); }
       .mode-btn { padding: 18px 16px; }
       .mode-btn h2 { font-size: 1.2rem; }
       .field select, .field input { padding: 12px; font-size: 1rem; min-height: 50px; }
@@ -178,7 +222,7 @@
       body { background: #fff; font-size: 12px; }
       header { background: #fff !important; color: #000 !important; box-shadow: none; padding: 8px 0; border-bottom: 2px solid #000; }
       header p { color: #333 !important; }
-      .mode-grid, #welcomePrompt, .no-print, .mobile-cards { display: none !important; }
+      .main-nav, .mode-grid, #welcomePrompt, .no-print, .mobile-cards { display: none !important; }
       .desktop-table { display: block !important; max-height: none !important; overflow: visible !important; border: none; }
       .section-card { border: none; box-shadow: none; padding: 0; margin: 0; }
       table { font-size: 11px; }
@@ -188,11 +232,21 @@
 </head>
 <body>
   <header>
-    <h1>بوابة متابعة الاستشاريين والمستفيدين — مشروع AVCDP</h1>
-    <p id="lastUpdated">اختر نوع التدخل لعرض حالة الإنجاز حسب المحافظات والمراحل وقوائم المستفيدين</p>
+    <h1>بوابة متابعة الاستشاريين والإنذارات — مشروع AVCDP</h1>
+    <p id="lastUpdated">تحديث تلقائي من KoboToolbox كل 5 دقائق</p>
   </header>
 
   <div class="container">
+    <div class="main-nav no-print">
+      <button class="main-tab portal-tab active" id="tabBtnPortal" onclick="switchMainTab('portal')">
+        📊 متابعة الاستشاريين والمستفيدين
+      </button>
+      <button class="main-tab dqa-tab" id="tabBtnDqa" onclick="switchMainTab('dqa')">
+        🚨 إنذارات القيم الشاذة (DQA) <span class="tab-cnt" id="dqaTabCount">0</span>
+      </button>
+    </div>
+
+    <div id="viewPortal">
     <div class="mode-grid">
       <button class="mode-btn agri" id="btnAgri" onclick="selectMode('agri')">
         <div class="icon">🌱</div>
@@ -296,6 +350,51 @@
         <div class="mobile-cards" id="benCardsMobile"></div>
       </div>
     </div>
+    </div> <!-- /#viewPortal -->
+
+    <div id="viewDqa" class="hidden">
+      <div class="dqa-kpis" id="dqaKpis"></div>
+      <div class="section-card">
+        <div class="section-title" style="margin-bottom:10px;">
+          <span>📊 جدول الاستشاريين الذين لديهم تنبيهات (<span id="dqaConsSumCount">0</span>)</span>
+          <button class="btn secondary" style="padding:6px 12px; min-height:34px; font-size:.82rem;" onclick="pickDqaCons('all')">عرض الكل</button>
+        </div>
+        <div class="table-wrap" style="max-height:260px;">
+          <table>
+            <thead><tr><th>#</th><th class="right">الاستشاري</th><th>المديرية</th><th>عالي</th><th>متوسط</th><th>المؤشر البصري</th><th>الإجمالي</th></tr></thead>
+            <tbody id="dqaConsSummaryTbody"></tbody>
+          </table>
+        </div>
+        <p class="muted-note" style="margin:6px 0 0;">* اضغط على صف أي استشاري لعرض تنبيهاته بالأسفل مباشرة.</p>
+      </div>
+      <div class="section-card">
+        <div class="section-title no-print">
+          <span>🚨 قائمة الإنذارات المكتشفة (تحديث تلقائي كل 5 دقائق)</span>
+        </div>
+        <div class="filters-grid no-print">
+          <div class="field"><label>التدخل</label><select id="dqaForm" onchange="refreshDqaFilters(); renderDqa()"><option value="all">الكل</option><option value="زراعي">زراعي</option><option value="حيواني">حيواني</option></select></div>
+          <div class="field"><label>المديرية</label><select id="dqaDist" onchange="refreshDqaFilters(); renderDqa()"></select></div>
+          <div class="field"><label>الاستشاري</label><select id="dqaCons" onchange="renderDqa()"></select></div>
+          <div class="field"><label>الخطورة</label><select id="dqaSev" onchange="renderDqa()"><option value="all">الكل</option><option value="عالي">عالي</option><option value="متوسط">متوسط</option></select></div>
+          <div class="field"><label>بحث سريع</label><input id="dqaQ" placeholder="اكتب اسمك أو اسم المستفيد..." oninput="renderDqa()" /></div>
+        </div>
+        <div class="table-wrap desktop-table" style="max-height:600px;">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th><th>التدخل</th><th>المديرية</th><th class="right">الاستشاري</th><th>المرحلة</th><th class="right">المستفيد</th>
+                <th>الحقل</th><th>القيمة المسجلة</th><th class="right">سبب الإنذار</th><th>الخطورة</th><th>رقم الاستمارة</th><th class="no-print">إرسال التعديل</th>
+              </tr>
+            </thead>
+            <tbody id="dqaTbody"></tbody>
+          </table>
+        </div>
+        <div class="mobile-cards" id="dqaMCards"></div>
+      </div>
+      <div class="no-print" style="text-align:left; padding:4px 8px;">
+        <span onclick="exportDqaXlsx()" title="تصدير Excel" style="cursor:pointer; opacity:0.18; font-size:13px; user-select:none;">📥</span>
+      </div>
+    </div> <!-- /#viewDqa -->
   </div>
 
   <script>
@@ -610,6 +709,166 @@
       renderDistCards(stats);
       renderConsultantTable(stats);
       renderBeneficiaryTable();
+    }
+
+    // ===== Unified Tab Switching & DQA Alerts =====
+    const DQA_DATA = PORTAL_DATA.dqa || { generatedAt: PORTAL_DATA.generatedAt, totalAgri: 0, totalAnimal: 0, alerts: [] };
+    document.getElementById('dqaTabCount').textContent = DQA_DATA.alerts.length;
+
+    let dqaInitialized = false;
+    let dqaFiltered = [];
+
+    function switchMainTab(tab) {
+      const isDqa = tab === 'dqa';
+      document.getElementById('viewPortal').classList.toggle('hidden', isDqa);
+      document.getElementById('viewDqa').classList.toggle('hidden', !isDqa);
+      document.getElementById('tabBtnPortal').classList.toggle('active', !isDqa);
+      document.getElementById('tabBtnDqa').classList.toggle('active', isDqa);
+      if (isDqa && !dqaInitialized) {
+        initDqa();
+        dqaInitialized = true;
+      }
+      try {
+        history.replaceState(null, '', isDqa ? '#dqa' : '#portal');
+      } catch (e) {}
+    }
+
+    function initDqa() {
+      const dists = [...new Set(DQA_DATA.alerts.map(a => a.dist))].sort();
+      document.getElementById('dqaDist').innerHTML = `<option value="all">جميع المديريات (${dists.length})</option>` + dists.map(x => `<option value="${x}">${x}</option>`).join('');
+      refreshDqaFilters();
+      renderDqa();
+    }
+
+    function refreshDqaFilters() {
+      const ff = document.getElementById('dqaForm').value;
+      const fd = document.getElementById('dqaDist').value;
+      const prev = document.getElementById('dqaCons').value;
+      const cons = [...new Set(DQA_DATA.alerts.filter(a => (ff === 'all' || a.form === ff) && (fd === 'all' || a.dist === fd)).map(a => a.cons))].sort();
+      const sel = document.getElementById('dqaCons');
+      sel.innerHTML = `<option value="all">جميع الاستشاريين (${cons.length})</option>` + cons.map(x => `<option value="${x}">${x}</option>`).join('');
+      if (cons.includes(prev)) sel.value = prev;
+    }
+
+    function pickDqaCons(name) {
+      document.getElementById('dqaCons').value = name;
+      renderDqa();
+    }
+
+    function sendDqaWa(idx, inputId) {
+      const a = dqaFiltered[idx];
+      if (!a) return;
+      const newVal = (document.getElementById(inputId)?.value || '').trim();
+      if (!newVal) {
+        alert('الرجاء كتابة القيمة الصحيحة أولاً ثم الضغط على إرسال التعديل.');
+        document.getElementById(inputId)?.focus();
+        return;
+      }
+      const msg = [
+        'طلب تعديل استمارة AVCDP',
+        `رقم الاستمارة: ${a.id}`,
+        `التدخل: ${a.form} | المرحلة: ${a.stage}`,
+        `الاستشاري: ${a.cons} (${a.dist})`,
+        `المستفيد: ${a.farmer || '-'}`,
+        `الحقل: ${a.field}`,
+        `القيمة السابقة: ${a.val}`,
+        `القيمة الصحيحة: ${newVal}`
+      ].join('\n');
+      window.open(`https://wa.me/967773449588?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function renderDqa() {
+      const ff = document.getElementById('dqaForm').value;
+      const fd = document.getElementById('dqaDist').value;
+      const fc = document.getElementById('dqaCons').value;
+      const fs = document.getElementById('dqaSev').value;
+      const q = document.getElementById('dqaQ').value.trim().toLowerCase();
+
+      const sumBase = DQA_DATA.alerts.filter(a => (ff === 'all' || a.form === ff) && (fd === 'all' || a.dist === fd) && (fs === 'all' || a.sev === fs));
+      const byC = new Map();
+      for (const a of sumBase) {
+        if (!byC.has(a.cons)) byC.set(a.cons, { cons: a.cons, dist: a.dist, high: 0, med: 0, tot: 0 });
+        const o = byC.get(a.cons);
+        o.tot++; if (a.sev === 'عالي') o.high++; else o.med++;
+      }
+      const sumList = [...byC.values()].sort((a, b) => b.tot - a.tot);
+      const maxTot = sumList.length ? sumList[0].tot : 1;
+      document.getElementById('dqaConsSumCount').textContent = sumList.length;
+      document.getElementById('dqaConsSummaryTbody').innerHTML = sumList.map((o, i) => `
+        <tr class="cons-sum-row ${fc === o.cons ? 'active' : ''}" onclick="pickDqaCons('${o.cons.replace(/'/g, "\\'")}')">
+          <td>${i + 1}</td>
+          <td class="right"><b>${o.cons}</b></td>
+          <td>${o.dist}</td>
+          <td><span class="badge sev-high">${o.high}</span></td>
+          <td><span class="badge sev-med">${o.med}</span></td>
+          <td><div class="vis-track"><div class="vis-fill" style="width:${Math.round((o.tot / maxTot) * 100)}%"></div></div></td>
+          <td><b>${o.tot}</b></td>
+        </tr>
+      `).join('') || '<tr><td colspan="7">لا يوجد استشاريون لديهم تنبيهات حالياً 🎉</td></tr>';
+
+      dqaFiltered = sumBase.filter(a => {
+        if (fc !== 'all' && a.cons !== fc) return false;
+        if (q && !(a.farmer.toLowerCase().includes(q) || a.field.toLowerCase().includes(q) || a.reason.toLowerCase().includes(q) || a.cons.toLowerCase().includes(q))) return false;
+        return true;
+      });
+
+      const highCnt = dqaFiltered.filter(x => x.sev === 'عالي').length;
+      const agriCnt = dqaFiltered.filter(x => x.form === 'زراعي').length;
+      const aniCnt  = dqaFiltered.filter(x => x.form === 'حيواني').length;
+      document.getElementById('dqaKpis').innerHTML = `
+        <div class="dqa-kpi"><span>إجمالي الإنذارات</span><b>${dqaFiltered.length}</b></div>
+        <div class="dqa-kpi"><span>خطورة عالية</span><b>${highCnt}</b></div>
+        <div class="dqa-kpi"><span>تنبيهات الزراعي</span><b style="color:#0f766e;">${agriCnt}</b></div>
+        <div class="dqa-kpi"><span>تنبيهات الحيواني</span><b style="color:#b45309;">${aniCnt}</b></div>
+      `;
+
+      document.getElementById('dqaTbody').innerHTML = dqaFiltered.slice(0, 1000).map((a, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${a.form}</td>
+          <td>${a.dist}</td>
+          <td class="right"><b>${a.cons}</b></td>
+          <td>${a.stage}</td>
+          <td class="right">${a.farmer || '-'}</td>
+          <td>${a.field}</td>
+          <td><b>${a.val}</b></td>
+          <td class="right">${a.reason}</td>
+          <td><span class="badge ${a.sev === 'عالي' ? 'sev-high' : 'sev-med'}">${a.sev}</span></td>
+          <td>${a.id}</td>
+          <td class="no-print"><div style="display:flex; gap:4px; align-items:center;"><input id="df_${i}" placeholder="القيمة الصحيحة..." style="min-width:120px; padding:5px 7px; font-size:.8rem;" /><button class="btn" style="padding:5px 9px; min-height:32px; font-size:.78rem; background:#15803d;" onclick="sendDqaWa(${i},'df_${i}')">📲 إرسال</button></div></td>
+        </tr>
+      `).join('') || '<tr><td colspan="12">لا توجد أي قيم شاذة مطابقة 🎉</td></tr>';
+
+      document.getElementById('dqaMCards').innerHTML = dqaFiltered.slice(0, 200).map((a, i) => `
+        <div class="m-card ${a.sev === 'عالي' ? 'high' : ''}">
+          <div class="m-head">
+            <span class="badge ${a.sev === 'عالي' ? 'sev-high' : 'sev-med'}">${a.sev} • ${a.form} • ${a.stage}</span>
+            <span style="font-size:.85rem; color:#475569; font-weight:700;">رقم الاستمارة: ${a.id}</span>
+          </div>
+          <div class="m-meta">👤 الاستشاري: <b>${a.cons}</b> (${a.dist})</div>
+          <div class="m-meta">🧑‍🌾 المستفيد: <b>${a.farmer || '-'}</b></div>
+          <div class="m-alert-box">
+            <div><b>${a.field}:</b> <span style="color:#b91c1c; font-weight:800;">${a.val}</span></div>
+            <div style="font-size:.9rem; color:#7f1d1d;">⚠️ ${a.reason}</div>
+          </div>
+          <input class="fix-input" id="mf_${i}" placeholder="اكتب القيمة الصحيحة هنا..." />
+          <button class="btn copy" onclick="sendDqaWa(${i},'mf_${i}')">📲 إرسال التعديل عبر واتساب</button>
+        </div>
+      `).join('') || '<div class="m-card" style="text-align:center;">لا توجد أي قيم شاذة مطابقة 🎉</div>';
+    }
+
+    function exportDqaXlsx() {
+      const data = [['#','التدخل','رقم الاستمارة (_id)','المديرية','الاستشاري','المرحلة','المستفيد','الحقل','القيمة المسجلة','سبب الإنذار','الخطورة','القيمة المصححة']];
+      dqaFiltered.forEach((a, i) => data.push([i+1, a.form, a.id, a.dist, a.cons, a.stage, a.farmer, a.field, a.val, a.reason, a.sev, '']));
+      const ws = XLSX.utils.aoa_to_sheet(data);
+      const wb = XLSX.utils.book_new();
+      wb.Workbook = { Views: [{ RTL: true }] };
+      XLSX.utils.book_append_sheet(wb, ws, 'الإنذارات');
+      XLSX.writeFile(wb, 'تنبيهات_القيم_الشاذة_AVCDP.xlsx');
+    }
+
+    if (location.hash === '#dqa' || new URLSearchParams(location.search).get('tab') === 'dqa') {
+      switchMainTab('dqa');
     }
   </script>
 </body>
