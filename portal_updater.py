@@ -10,7 +10,7 @@ AGRI_UID = "a9nAazmFVfZwZpB8iESrT9"
 ANIMAL_UID = "axYPpMXdtAHSX6ouKMbMVa"
 
 AGRI_TARGETS = [
-    {"user": "احمد كرامة بن قفلة", "target": 30, "dist": "زنجبار - أبين"},
+    {"user": "احمد محمد كرامة بن قفلة", "target": 30, "dist": "زنجبار - أبين"},
     {"user": "احمد محمد العبد", "target": 30, "dist": "زنجبار - أبين"},
     {"user": "باسم سالم عقيل", "target": 30, "dist": "زنجبار - أبين"},
     {"user": "بدر محمد حيدرة", "target": 30, "dist": "زنجبار - أبين"},
@@ -106,7 +106,7 @@ def map_agri(gov: str, raw: str):
         rules = [
             (r"علي محفوظ", "علي محفوظ مشرع"),
             (r"^(بدر|يدر)\s*محمد\s*حيدره", "بدر محمد حيدرة"),
-            (r"احمد محمد كرامه", "احمد كرامة بن قفلة"),
+            (r"احمد محمد كرامه", "احمد محمد كرامة بن قفلة"),
             (r"عبدالقادر خضر", "عبد القادر خضر السميطي"),
             (r"^(باسم|ياسم) سالم عبدالله", "باسم سالم عقيل"),
             (r"حيدره منصور حيدره", "حيدرة منصور حيدرة"),
@@ -224,7 +224,7 @@ def main():
     agri_raw = fetch_all(AGRI_UID, [
         "_id", "_submission_time", "_validation_status",
         "consultant_info/governorate", "consultant_info/district", "consultant_info/consultant_name",
-        "__002", "beneficiary_info/farmer_name", "beneficiary_info/age", "_56465", "group_gr2rs78/__005", "__038", "__040", "__041",
+        "__002", "beneficiary_info/farmer_name", "beneficiary_info/age", "_56465", "group_gr2rs78/__005", "group_gr2rs78/__007", "__038", "__040", "__041",
         "group_gr2rs78/__008", "group_gr2rs78/__009", "group_gr2rs78/_878654654", "group_gr2rs78/__010", "group_gr2rs78/__011",
         "group_gr2rs78/__012", "group_gr2rs78/__013", "group_gr2rs78/__014", "group_gr2rs78/__015", "group_gr2rs78/__016", "group_gr2rs78/__017",
         "group_ut3rl41/__033", "group_ut3rl41/__034", "group_ut3rl41/__035", "group_ut3rl41/__036"
@@ -314,9 +314,11 @@ def main():
         if str(r.get("_56465", "")) == "AUTOMATIC54654":
             raw_area = r.get("__038")
             area_v = safe_num(raw_area)
+            is_onion = ("__2" in str(r.get("group_gr2rs78/__007", "") or "").split()) or bool(str(r.get("group_gr2rs78/__013", "") or "").strip())
+            min_area = 700 if is_onion else 1000
             if area_v is not None:
-                if 0 < area_v < 1000:
-                    add_alert("زراعي", AGRI_UID, r["_id"], dqa_dist, dqa_cons, dqa_stage, name, "المساحة بالمتر المربع", f"{area_v:g} م²", "مساحة صغيرة جداً (< 1000 م²)", "عالي", dt)
+                if 0 < area_v < min_area:
+                    add_alert("زراعي", AGRI_UID, r["_id"], dqa_dist, dqa_cons, dqa_stage, name, "المساحة بالمتر المربع", f"{area_v:g} م²", f"مساحة صغيرة جداً (< {min_area} م²)", "عالي", dt)
                 elif area_v > 20000:
                     add_alert("زراعي", AGRI_UID, r["_id"], dqa_dist, dqa_cons, dqa_stage, name, "المساحة بالمتر المربع", f"{area_v:g} م²", "مساحة كبيرة جداً (> 20,000 م²)", "عالي", dt)
             elif raw_area and str(raw_area).strip():
