@@ -201,6 +201,13 @@
     .fix-input { width: 100%; padding: 10px 12px; border: 2px solid #94a3b8; border-radius: 9px; font-family: inherit; font-size: .95rem; margin-top: 8px; background: #f8fafc; }
     .fix-input:focus { border-color: #15803d; outline: none; background: #fff; }
     .btn.copy { background: #15803d; width: 100%; margin-top: 8px; font-size: .98rem; }
+    .dqa-alert-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5;
+      border-radius: 999px; padding: 2px 9px; font-size: .76rem; font-weight: 800;
+      text-decoration: none; cursor: pointer; margin-right: 6px; transition: .15s;
+    }
+    .dqa-alert-pill:hover { background: #b91c1c; color: #fff; border-color: #b91c1c; }
 
     @media (max-width: 820px) {
       body { font-size: 17px; }
@@ -561,10 +568,15 @@
 
       tbody.innerHTML = filtered.map((st, idx) => {
         const selCls = fCon === st.user ? 'clickable selected' : 'clickable';
+        const escUser = st.user.replace(/'/g, "\\'");
+        const alertCnt = getDqaCountForConsultant(st.user, currentMode);
+        const alertPill = alertCnt > 0
+          ? `<a href="#dqa" class="dqa-alert-pill no-print" title="عرض مستفيدي هذا الاستشاري الذين عليهم إنذار" onclick="openDqaForConsultant(event, '${escUser}', '${currentMode}')">🚨 ${alertCnt}</a>`
+          : '';
         if (fStage === 'all') {
-          return `<tr class="${selCls}" onclick="pickConsultant('${st.user.replace(/'/g, "\\'")}')">
+          return `<tr class="${selCls}" onclick="pickConsultant('${escUser}')">
             <td>${idx + 1}</td>
-            <td class="right"><b>${st.user}</b></td>
+            <td class="right"><b>${st.user}</b>${alertPill}</td>
             <td>${st.dist}</td>
             <td><b>${st.target}</b></td>
             <td>${badgeHtml(st.s1, st.target)}</td>
@@ -574,9 +586,9 @@
         } else {
           const val = fStage === '1' ? st.s1 : fStage === '2' ? st.s2 : st.s3;
           const ok = val >= st.target;
-          return `<tr class="${selCls}" onclick="pickConsultant('${st.user.replace(/'/g, "\\'")}')">
+          return `<tr class="${selCls}" onclick="pickConsultant('${escUser}')">
             <td>${idx + 1}</td>
-            <td class="right"><b>${st.user}</b></td>
+            <td class="right"><b>${st.user}</b>${alertPill}</td>
             <td>${st.dist}</td>
             <td><b>${st.target}</b></td>
             <td><b>${val}</b></td>
@@ -587,6 +599,11 @@
 
       mCards.innerHTML = filtered.map((st, idx) => {
         const selCls = fCon === st.user ? 'm-card selected' : 'm-card';
+        const escUser = st.user.replace(/'/g, "\\'");
+        const alertCnt = getDqaCountForConsultant(st.user, currentMode);
+        const alertPill = alertCnt > 0
+          ? `<a href="#dqa" class="dqa-alert-pill no-print" title="عرض مستفيدي هذا الاستشاري الذين عليهم إنذار" onclick="openDqaForConsultant(event, '${escUser}', '${currentMode}')">🚨 ${alertCnt} إنذار</a>`
+          : '';
         const box = (lbl, val) => {
           const ok = val >= st.target;
           return `<div class="m-stage-box ${ok ? 'ok' : 'no'}">
@@ -601,7 +618,7 @@
         return `<div class="${selCls}">
           <div class="m-card-head">
             <div>
-              <div class="m-card-name">${idx + 1}. ${st.user}</div>
+              <div class="m-card-name">${idx + 1}. ${st.user}${alertPill}</div>
               <div class="m-card-sub">${st.dist} • المطلوب: <b>${st.target}</b></div>
             </div>
           </div>
@@ -717,6 +734,26 @@
 
     let dqaInitialized = false;
     let dqaFiltered = [];
+
+    function getDqaCountForConsultant(user, mode) {
+      const formLabel = mode === 'agri' ? 'زراعي' : 'حيواني';
+      return DQA_DATA.alerts.filter(a => a.form === formLabel && a.cons === user).length;
+    }
+
+    function openDqaForConsultant(e, user, mode) {
+      if (e && e.stopPropagation) e.stopPropagation();
+      if (e && e.preventDefault) e.preventDefault();
+      const formLabel = mode === 'agri' ? 'زراعي' : 'حيواني';
+      switchMainTab('dqa');
+      document.getElementById('dqaForm').value = formLabel;
+      document.getElementById('dqaDist').value = 'all';
+      document.getElementById('dqaSev').value = 'all';
+      document.getElementById('dqaQ').value = '';
+      refreshDqaFilters();
+      document.getElementById('dqaCons').value = user;
+      renderDqa();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
 
     function switchMainTab(tab) {
       const isDqa = tab === 'dqa';
