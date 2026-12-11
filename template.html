@@ -209,6 +209,49 @@
     }
     .dqa-alert-pill:hover { background: #b91c1c; color: #fff; border-color: #b91c1c; }
 
+    /* Compact 2-3 Column Grids for Incomplete Consultants & Alerts */
+    .compact-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .compact-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      transition: .15s;
+      cursor: pointer;
+    }
+    .compact-item:hover { border-color: var(--primary); background: #f8fafc; transform: translateY(-1px); }
+    .compact-item.alert-item { border-right: 4px solid #dc2626; background: #fffafa; }
+    .compact-item.missing-item { border-right: 4px solid #d97706; }
+    .ci-info { min-width: 0; flex: 1; }
+    .ci-name { font-weight: 800; font-size: .92rem; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ci-sub { font-size: .78rem; color: var(--muted); margin-top: 2px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .ci-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+    .bell-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5;
+      border-radius: 10px; padding: 7px 11px; font-size: .85rem; font-weight: 800;
+      cursor: pointer; flex-shrink: 0; text-decoration: none; transition: .15s;
+      font-family: inherit;
+    }
+    .bell-btn:hover { background: #b91c1c; color: #fff; border-color: #b91c1c; }
+    .stage-pill-inline {
+      display: inline-flex; gap: 4px; flex-wrap: wrap;
+    }
+    @media (max-width: 1024px) {
+      .compact-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .compact-grid { grid-template-columns: 1fr; }
+    }
+
     @media (max-width: 820px) {
       body { font-size: 17px; }
       header h1 { font-size: 1.25rem; }
@@ -285,6 +328,17 @@
         <div class="dist-grid" id="distCards"></div>
       </div>
 
+      <!-- Incomplete Consultants Compact Grid (Synced with Stage Filter) -->
+      <div class="section-card no-print" id="incompleteGridCard">
+        <div class="section-title">
+          <span id="incompleteGridTitle"><span class="step-badge">!</span>الاستشاريون الناقصون</span>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <select id="fStageQuick" onchange="document.getElementById('fStage').value=this.value; renderAll();" style="padding:7px 12px; border:1px solid #cbd5e1; border-radius:9px; font-family:inherit; font-weight:700; font-size:.9rem; background:#fff;"></select>
+          </div>
+        </div>
+        <div class="compact-grid" id="incompleteGrid"></div>
+      </div>
+
       <!-- Consultant Filters & Table -->
       <div class="section-card no-print">
         <div class="section-title">
@@ -356,6 +410,14 @@
         </div>
         <div class="mobile-cards" id="benCardsMobile"></div>
       </div>
+    </div>
+    <!-- All Consultants With Alerts Grid -->
+    <div class="section-card no-print" id="alertsGridCard" style="margin-top:16px;">
+      <div class="section-title">
+        <span>🔔 الاستشاريون الذين عليهم إنذارات (<span id="alertsGridCount">0</span>)</span>
+        <span class="muted-note">اضغط على الجرس للانتقال مباشرة إلى صفحة الإنذارات وعرض التفاصيل</span>
+      </div>
+      <div class="compact-grid" id="alertsGrid"></div>
     </div>
     </div> <!-- /#viewPortal -->
 
@@ -434,8 +496,11 @@
 
       const sl = stageLabels();
       const fStage = document.getElementById('fStage');
-      fStage.innerHTML = `<option value="all">جميع المراحل / النزولات</option>` +
+      const stageOpts = `<option value="all">جميع المراحل / النزولات</option>` +
         `<option value="1">${sl[1]}</option><option value="2">${sl[2]}</option><option value="3">${sl[3]}</option>`;
+      fStage.innerHTML = stageOpts;
+      const fStageQuick = document.getElementById('fStageQuick');
+      if (fStageQuick) fStageQuick.innerHTML = stageOpts;
 
       document.getElementById('lblStageFilter').textContent = mode === 'agri' ? 'المرحلة' : 'النزول';
       document.getElementById('thStageCol').textContent = mode === 'agri' ? 'المرحلة' : 'النزول';
@@ -550,7 +615,7 @@
         if (fDist !== 'all' && st.dist !== fDist) return false;
         if (fCon !== 'all' && st.user !== fCon) return false;
         if (fStatus !== 'all') {
-          const checkVal = fStage === '1' ? st.s1 : fStage === '2' ? st.s2 : fStage === '3' ? st.s3 : Math.min(st.s1, st.s2);
+          const checkVal = fStage === '1' ? st.s1 : fStage === '2' ? st.s2 : fStage === '3' ? st.s3 : Math.min(st.s1, st.s2, st.s3);
           const isOk = checkVal >= st.target;
           if (fStatus === 'ok' && !isOk) return false;
           if (fStatus === 'no' && isOk) return false;
@@ -721,9 +786,63 @@
       window.print();
     }
 
+    function renderIncompleteGrid(stats) {
+      const sl = stageLabels();
+      const fDist = document.getElementById('fDist').value;
+      const fStage = document.getElementById('fStage').value;
+      const fStageQuick = document.getElementById('fStageQuick');
+      if (fStageQuick) fStageQuick.value = fStage;
+
+      const missing = stats.filter(st => {
+        if (fDist !== 'all' && st.dist !== fDist) return false;
+        if (fStage === '1') return st.s1 < st.target;
+        if (fStage === '2') return st.s2 < st.target;
+        if (fStage === '3') return st.s3 < st.target;
+        return st.s1 < st.target || st.s2 < st.target || st.s3 < st.target;
+      });
+
+      const stageName = fStage === 'all' ? 'جميع المراحل' : sl[fStage];
+      document.getElementById('incompleteGridTitle').innerHTML =
+        `<span class="step-badge">!</span>الاستشاريون الناقصون — ${stageName} (${missing.length})`;
+
+      const grid = document.getElementById('incompleteGrid');
+      if (missing.length === 0) {
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:14px; color:#15803d; font-weight:800;">جميع الاستشاريين مكتملون في ${stageName} 🎉</div>`;
+        return;
+      }
+
+      grid.innerHTML = missing.map((st, idx) => {
+        const escUser = st.user.replace(/'/g, "\\'");
+        const alertCnt = getDqaCountForConsultant(st.user, currentMode);
+        const bell = alertCnt > 0
+          ? `<button class="bell-btn" title="عرض الإنذارات" onclick="openDqaForConsultant(event, '${escUser}', '${currentMode}')">🔔 ${alertCnt}</button>`
+          : '';
+        let badges = '';
+        if (fStage === 'all') {
+          const parts = [];
+          if (st.s1 < st.target) parts.push(`<span class="badge no">${sl[1]}: ${st.s1}/${st.target}</span>`);
+          if (st.s2 < st.target) parts.push(`<span class="badge no">${sl[2]}: ${st.s2}/${st.target}</span>`);
+          if (st.s3 < st.target) parts.push(`<span class="badge no">${sl[3]}: ${st.s3}/${st.target}</span>`);
+          badges = `<div class="ci-badges">${parts.join('')}</div>`;
+        } else {
+          const val = fStage === '1' ? st.s1 : fStage === '2' ? st.s2 : st.s3;
+          badges = `<div class="ci-badges"><span class="badge no">${val} / ${st.target} (ناقص ${st.target - val})</span></div>`;
+        }
+        return `<div class="compact-item missing-item" onclick="pickConsultant('${escUser}')">
+          <div class="ci-info">
+            <div class="ci-name">${idx + 1}. ${st.user}</div>
+            <div class="ci-sub"><span>${st.dist}</span></div>
+            ${badges}
+          </div>
+          ${bell}
+        </div>`;
+      }).join('');
+    }
+
     function renderAll() {
       const stats = getConsultantStats();
       renderDistCards(stats);
+      renderIncompleteGrid(stats);
       renderConsultantTable(stats);
       renderBeneficiaryTable();
     }
@@ -903,6 +1022,45 @@
       XLSX.utils.book_append_sheet(wb, ws, 'الإنذارات');
       XLSX.writeFile(wb, 'تنبيهات_القيم_الشاذة_AVCDP.xlsx');
     }
+
+    function renderAllAlertsGrid() {
+      const byC = new Map();
+      for (const a of DQA_DATA.alerts) {
+        const key = `${a.form}||${a.cons}`;
+        if (!byC.has(key)) byC.set(key, { form: a.form, cons: a.cons, dist: a.dist, high: 0, med: 0, tot: 0 });
+        const o = byC.get(key);
+        o.tot++; if (a.sev === 'عالي') o.high++; else o.med++;
+      }
+      const list = [...byC.values()].sort((a, b) => b.tot - a.tot);
+      const cntEl = document.getElementById('alertsGridCount');
+      const gridEl = document.getElementById('alertsGrid');
+      if (cntEl) cntEl.textContent = list.length;
+      if (!gridEl) return;
+      if (list.length === 0) {
+        gridEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:14px; color:#15803d; font-weight:800;">لا توجد إنذارات مسجلة حالياً 🎉</div>`;
+        return;
+      }
+      gridEl.innerHTML = list.map((o, idx) => {
+        const escCons = o.cons.replace(/'/g, "\\'");
+        const mode = o.form === 'زراعي' ? 'agri' : 'animal';
+        const formBadge = o.form === 'زراعي'
+          ? '<span class="badge ok">🌱 زراعي</span>'
+          : '<span class="badge" style="background:#fef3c7;color:#b45309;">🐑 حيواني</span>';
+        return `<div class="compact-item alert-item" onclick="openDqaForConsultant(event, '${escCons}', '${mode}')">
+          <div class="ci-info">
+            <div class="ci-name">${idx + 1}. ${o.cons}</div>
+            <div class="ci-sub">${formBadge} <span>${o.dist}</span></div>
+            <div class="ci-badges">
+              ${o.high > 0 ? `<span class="badge sev-high">عالي: ${o.high}</span>` : ''}
+              ${o.med > 0 ? `<span class="badge sev-med">متوسط: ${o.med}</span>` : ''}
+            </div>
+          </div>
+          <button class="bell-btn" title="عرض الإنذارات" onclick="openDqaForConsultant(event, '${escCons}', '${mode}')">🔔 ${o.tot}</button>
+        </div>`;
+      }).join('');
+    }
+
+    renderAllAlertsGrid();
 
     if (location.hash === '#dqa' || new URLSearchParams(location.search).get('tab') === 'dqa') {
       switchMainTab('dqa');
