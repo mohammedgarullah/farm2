@@ -318,16 +318,16 @@
       الرجاء اختيار <b>التدخل الزراعي</b> أو <b>التدخل الحيواني</b> أعلاه لعرض المحافظات، وحالة الاستشاريين حسب المراحل، وكشوفات المستفيدين.
     </div>
 
-    <!-- All Consultants With Alerts Grid (First) -->
-    <div class="section-card no-print" id="alertsGridCard" style="margin-bottom:16px;">
-      <div class="section-title">
-        <span>🔔 الاستشاريون الذين عليهم إنذارات (<span id="alertsGridCount">0</span>)</span>
-        <span class="muted-note">اضغط على الجرس للانتقال مباشرة إلى صفحة الإنذارات وعرض التفاصيل</span>
-      </div>
-      <div class="compact-grid" id="alertsGrid"></div>
-    </div>
-
     <div id="portalBody" class="hidden">
+      <!-- Consultants With Alerts Grid (First inside Agri/Animal) -->
+      <div class="section-card no-print" id="alertsGridCard">
+        <div class="section-title">
+          <span id="alertsGridTitle">🔔 الاستشاريون الذين عليهم إنذارات (<span id="alertsGridCount">0</span>)</span>
+          <span class="muted-note">اضغط على الجرس للانتقال مباشرة إلى صفحة الإنذارات وعرض التفاصيل</span>
+        </div>
+        <div class="compact-grid" id="alertsGrid"></div>
+      </div>
+
       <!-- Incomplete Consultants Compact Grid (Second, Synced with Stage Filter) -->
       <div class="section-card no-print" id="incompleteGridCard">
         <div class="section-title">
@@ -842,8 +842,9 @@
 
     function renderAll() {
       const stats = getConsultantStats();
-      renderDistCards(stats);
+      renderAllAlertsGrid();
       renderIncompleteGrid(stats);
+      renderDistCards(stats);
       renderConsultantTable(stats);
       renderBeneficiaryTable();
     }
@@ -1025,43 +1026,39 @@
     }
 
     function renderAllAlertsGrid() {
+      if (!currentMode) return;
+      const formLabel = currentMode === 'agri' ? 'زراعي' : 'حيواني';
       const byC = new Map();
       for (const a of DQA_DATA.alerts) {
-        const key = `${a.form}||${a.cons}`;
-        if (!byC.has(key)) byC.set(key, { form: a.form, cons: a.cons, dist: a.dist, high: 0, med: 0, tot: 0 });
-        const o = byC.get(key);
+        if (a.form !== formLabel) continue;
+        if (!byC.has(a.cons)) byC.set(a.cons, { form: a.form, cons: a.cons, dist: a.dist, high: 0, med: 0, tot: 0 });
+        const o = byC.get(a.cons);
         o.tot++; if (a.sev === 'عالي') o.high++; else o.med++;
       }
       const list = [...byC.values()].sort((a, b) => b.tot - a.tot);
-      const cntEl = document.getElementById('alertsGridCount');
+      const titleEl = document.getElementById('alertsGridTitle');
       const gridEl = document.getElementById('alertsGrid');
-      if (cntEl) cntEl.textContent = list.length;
+      if (titleEl) titleEl.innerHTML = `🔔 الاستشاريون الذين عليهم إنذارات — ${formLabel} (${list.length})`;
       if (!gridEl) return;
       if (list.length === 0) {
-        gridEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:14px; color:#15803d; font-weight:800;">لا توجد إنذارات مسجلة حالياً 🎉</div>`;
+        gridEl.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:14px; color:#15803d; font-weight:800;">لا توجد إنذارات مسجلة في التدخل ال${formLabel} حالياً 🎉</div>`;
         return;
       }
       gridEl.innerHTML = list.map((o, idx) => {
         const escCons = o.cons.replace(/'/g, "\\'");
-        const mode = o.form === 'زراعي' ? 'agri' : 'animal';
-        const formBadge = o.form === 'زراعي'
-          ? '<span class="badge ok">🌱 زراعي</span>'
-          : '<span class="badge" style="background:#fef3c7;color:#b45309;">🐑 حيواني</span>';
-        return `<div class="compact-item alert-item" onclick="openDqaForConsultant(event, '${escCons}', '${mode}')">
+        return `<div class="compact-item alert-item" onclick="openDqaForConsultant(event, '${escCons}', '${currentMode}')">
           <div class="ci-info">
             <div class="ci-name">${idx + 1}. ${o.cons}</div>
-            <div class="ci-sub">${formBadge} <span>${o.dist}</span></div>
+            <div class="ci-sub"><span>${o.dist}</span></div>
             <div class="ci-badges">
               ${o.high > 0 ? `<span class="badge sev-high">عالي: ${o.high}</span>` : ''}
               ${o.med > 0 ? `<span class="badge sev-med">متوسط: ${o.med}</span>` : ''}
             </div>
           </div>
-          <button class="bell-btn" title="عرض الإنذارات" onclick="openDqaForConsultant(event, '${escCons}', '${mode}')">🔔 ${o.tot}</button>
+          <button class="bell-btn" title="عرض الإنذارات" onclick="openDqaForConsultant(event, '${escCons}', '${currentMode}')">🔔 ${o.tot}</button>
         </div>`;
       }).join('');
     }
-
-    renderAllAlertsGrid();
 
     if (location.hash === '#dqa' || new URLSearchParams(location.search).get('tab') === 'dqa') {
       switchMainTab('dqa');
