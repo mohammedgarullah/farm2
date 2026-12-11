@@ -318,17 +318,17 @@
       الرجاء اختيار <b>التدخل الزراعي</b> أو <b>التدخل الحيواني</b> أعلاه لعرض المحافظات، وحالة الاستشاريين حسب المراحل، وكشوفات المستفيدين.
     </div>
 
-    <div id="portalBody" class="hidden">
-      <!-- District Summary -->
-      <div class="section-card no-print">
-        <div class="section-title">
-          <span><span class="step-badge">1</span>ملخص المحافظات والمديريات</span>
-          <span class="muted-note">اضغط على مديريتك لعرض استشارييها</span>
-        </div>
-        <div class="dist-grid" id="distCards"></div>
+    <!-- All Consultants With Alerts Grid (First) -->
+    <div class="section-card no-print" id="alertsGridCard" style="margin-bottom:16px;">
+      <div class="section-title">
+        <span>🔔 الاستشاريون الذين عليهم إنذارات (<span id="alertsGridCount">0</span>)</span>
+        <span class="muted-note">اضغط على الجرس للانتقال مباشرة إلى صفحة الإنذارات وعرض التفاصيل</span>
       </div>
+      <div class="compact-grid" id="alertsGrid"></div>
+    </div>
 
-      <!-- Incomplete Consultants Compact Grid (Synced with Stage Filter) -->
+    <div id="portalBody" class="hidden">
+      <!-- Incomplete Consultants Compact Grid (Second, Synced with Stage Filter) -->
       <div class="section-card no-print" id="incompleteGridCard">
         <div class="section-title">
           <span id="incompleteGridTitle"><span class="step-badge">!</span>الاستشاريون الناقصون</span>
@@ -337,6 +337,15 @@
           </div>
         </div>
         <div class="compact-grid" id="incompleteGrid"></div>
+      </div>
+
+      <!-- District Summary (Rest) -->
+      <div class="section-card no-print">
+        <div class="section-title">
+          <span><span class="step-badge">1</span>ملخص المحافظات والمديريات</span>
+          <span class="muted-note">اضغط على مديريتك لعرض استشارييها</span>
+        </div>
+        <div class="dist-grid" id="distCards"></div>
       </div>
 
       <!-- Consultant Filters & Table -->
@@ -410,14 +419,6 @@
         </div>
         <div class="mobile-cards" id="benCardsMobile"></div>
       </div>
-    </div>
-    <!-- All Consultants With Alerts Grid -->
-    <div class="section-card no-print" id="alertsGridCard" style="margin-top:16px;">
-      <div class="section-title">
-        <span>🔔 الاستشاريون الذين عليهم إنذارات (<span id="alertsGridCount">0</span>)</span>
-        <span class="muted-note">اضغط على الجرس للانتقال مباشرة إلى صفحة الإنذارات وعرض التفاصيل</span>
-      </div>
-      <div class="compact-grid" id="alertsGrid"></div>
     </div>
     </div> <!-- /#viewPortal -->
 
