@@ -285,6 +285,63 @@
       #tab-tasks .mobile-cards { display: flex; }
       .person-grid { grid-template-columns: 1fr; }
     }
+
+    /* PIN Modal & Admin Panel */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,.55);
+      display: none; align-items: center; justify-content: center;
+      z-index: 999; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #fff; border-radius: 16px; padding: 22px;
+      width: 100%; max-width: 380px; text-align: center;
+      box-shadow: 0 20px 40px rgba(0,0,0,.2);
+    }
+    .modal-box h3 { margin: 0 0 8px; font-size: 1.1rem; }
+    .modal-box p { margin: 0 0 14px; font-size: .86rem; color: var(--muted); }
+    .pin-input {
+      width: 100%; padding: 11px; font-size: 1.2rem; text-align: center;
+      letter-spacing: 6px; border: 2px solid var(--border); border-radius: 10px;
+      font-family: inherit; margin-bottom: 12px;
+    }
+    .pin-input:focus { outline: none; border-color: var(--primary); }
+    .btn-primary {
+      background: var(--primary); color: #fff; border: none;
+      padding: 9px 18px; border-radius: 10px; font-family: inherit;
+      font-size: .9rem; font-weight: 700; cursor: pointer;
+    }
+    .btn-primary:hover { opacity: .92; }
+    .btn-danger {
+      background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca;
+      padding: 6px 12px; border-radius: 8px; font-family: inherit;
+      font-size: .82rem; font-weight: 700; cursor: pointer;
+    }
+    .btn-edit {
+      background: #e0e7ff; color: #3730a3; border: 1px solid #c7d2fe;
+      padding: 6px 12px; border-radius: 8px; font-family: inherit;
+      font-size: .82rem; font-weight: 700; cursor: pointer;
+    }
+    .admin-form {
+      background: #f8fafc; border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px; margin-bottom: 20px;
+    }
+    .admin-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px; margin-bottom: 12px;
+    }
+    .form-field { display: flex; flex-direction: column; gap: 4px; }
+    .form-field label { font-size: .82rem; font-weight: 700; color: var(--text); }
+    .form-field input, .form-field select, .form-field textarea {
+      width: 100%; padding: 9px 11px; border: 1px solid var(--border);
+      border-radius: 9px; font-family: inherit; font-size: .9rem; background: #fff;
+    }
+    .admin-list { display: flex; flex-direction: column; gap: 8px; }
+    .admin-item {
+      border: 1px solid var(--border); border-radius: 11px; padding: 11px 14px;
+      background: #fff; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap;
+    }
   </style>
 </head>
 <body>
@@ -306,7 +363,7 @@
       سيتم حفظ ومزامنة حالة (تم / غير جاهزة) والملاحظات لحظياً لجميع من يفتح الرابط.
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
-      <button class="btn-outline" id="btn-kobo-sync" onclick="syncFromKobo(true)">🔄 تحديث من كوبو</button>
+      <button class="btn-primary" onclick="openAdminGate()">🔐 إدارة المهام (إضافة / تعديل)</button>
       <button class="btn-outline" onclick="exportCSV()">⬇️ تصدير التقرير (CSV)</button>
     </div>
   </div>
@@ -442,6 +499,110 @@
       </table>
     </div>
   </div>
+
+  <!-- TAB 4: Admin Panel (PIN Protected) -->
+  <div id="tab-admin" class="section-card hidden">
+    <div class="section-title">
+      <span id="admin-form-title">➕ إضافة مهمة جديدة</span>
+      <button class="btn-outline" onclick="switchTab('tasks', document.querySelector('.tab-btn'))">⬅️ العودة للوحة المهام</button>
+    </div>
+
+    <div class="admin-form">
+      <input type="hidden" id="adm-id" value="" />
+      <div class="admin-grid">
+        <div class="form-field">
+          <label>رقم الاجتماع</label>
+          <select id="adm-meeting" onchange="toggleCustomMeeting()">
+            <option value="1">الاجتماع الأول (1)</option>
+            <option value="2">الاجتماع الثاني (2)</option>
+            <option value="3">الاجتماع الثالث (3)</option>
+            <option value="4" selected>الاجتماع الرابع (4)</option>
+            <option value="5">الاجتماع الخامس (5)</option>
+            <option value="6">الاجتماع السادس (6)</option>
+            <option value="7">الاجتماع السابع (7)</option>
+            <option value="8">الاجتماع الثامن (8)</option>
+            <option value="9">الاجتماع التاسع (9)</option>
+            <option value="10">الاجتماع العاشر (10)</option>
+            <option value="custom">رقم آخر...</option>
+          </select>
+        </div>
+        <div class="form-field hidden" id="adm-meeting-custom-wrap">
+          <label>أدخل رقم الاجتماع</label>
+          <input type="number" id="adm-meeting-custom" min="1" max="999" placeholder="مثال: 11" />
+        </div>
+        <div class="form-field">
+          <label>تاريخ الاجتماع</label>
+          <input type="date" id="adm-mdate" value="2026-12-24" />
+        </div>
+        <div class="form-field">
+          <label>رقم المهمة (م)</label>
+          <input type="text" id="adm-num" placeholder="مثال: 1" value="1" />
+        </div>
+        <div class="form-field">
+          <label>المكلف بالتنفيذ</label>
+          <select id="adm-assignee-sel" onchange="toggleCustomAssignee()">
+            <option value="م. عماد بامؤمن">م. عماد بامؤمن</option>
+            <option value="صالح باقلاقل">صالح باقلاقل</option>
+            <option value="م. موسى العيدروس">م. موسى العيدروس</option>
+            <option value="محمد جار الله">محمد جار الله</option>
+            <option value="وجدي بامؤمن">وجدي بامؤمن</option>
+            <option value="محمود بن حمده">محمود بن حمده</option>
+            <option value="مطيع باحارثة">مطيع باحارثة</option>
+            <option value="مصعب حميدة">مصعب حميدة</option>
+            <option value="custom">اسم آخر / فريق مشترك...</option>
+          </select>
+        </div>
+        <div class="form-field hidden" id="adm-assignee-custom-wrap">
+          <label>اكتب اسم المكلف</label>
+          <input type="text" id="adm-assignee-custom" placeholder="الاسم..." />
+        </div>
+        <div class="form-field">
+          <label>وقت التنفيذ / الموعد النهائي</label>
+          <select id="adm-deadline-type" onchange="toggleDeadlineDate()">
+            <option value="specific_date">تاريخ محدد</option>
+            <option value="same_day">فوري (نفس اليوم)</option>
+            <option value="next_week">الأسبوع المقبل</option>
+            <option value="continuous">مستمر</option>
+          </select>
+        </div>
+        <div class="form-field" id="adm-deadline-date-wrap">
+          <label>تاريخ الموعد النهائي</label>
+          <input type="date" id="adm-deadline-date" value="2026-12-31" />
+        </div>
+      </div>
+      <div class="form-field" style="margin-bottom:10px;">
+        <label>المهمة / التكليف</label>
+        <textarea id="adm-title" rows="2" placeholder="اكتب نص المهمة بوضوح..."></textarea>
+      </div>
+      <div class="form-field" style="margin-bottom:12px;">
+        <label>ملاحظات (اختياري)</label>
+        <input type="text" id="adm-note" placeholder="أي ملاحظة إضافية..." />
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn-primary" id="adm-save-btn" onclick="saveAdminTask()">💾 حفظ وترحيل للوحة</button>
+        <button class="btn-outline hidden" id="adm-cancel-btn" onclick="resetAdminForm()">إلغاء التعديل</button>
+      </div>
+    </div>
+
+    <div class="section-title">
+      <span>📋 تعديل أو حذف المهام الحالية</span>
+    </div>
+    <div class="admin-list" id="admin-tasks-list"></div>
+  </div>
+</div>
+
+<!-- PIN Modal -->
+<div class="modal-backdrop" id="pin-modal">
+  <div class="modal-box">
+    <h3>🔐 التحقق من الصلاحية</h3>
+    <p>أدخل رمز المرور لفتح شاشة إضافة وتعديل المهام</p>
+    <input type="password" inputmode="numeric" id="pin-input" class="pin-input" placeholder="••••" onkeydown="if(event.key==='Enter')verifyPin()" />
+    <div id="pin-error" style="color:#be123c;font-size:.82rem;margin-bottom:10px;display:none;">رمز المرور غير صحيح!</div>
+    <div style="display:flex;gap:8px;justify-content:center;">
+      <button class="btn-primary" onclick="verifyPin()">دخول</button>
+      <button class="btn-outline" onclick="closePinModal()">إلغاء</button>
+    </div>
+  </div>
 </div>
 
 <script type="module">
@@ -493,9 +654,27 @@
   ];
 
   /* KOBO_TASKS_START */
-  const KOBO_TASKS = [{"id":"kobo-941480306-1","meeting":8,"meetingLabel":"المحضر 8","meetingDate":"2026-12-24","num":"1","title":"تجريب","assignee":"م. عماد بامؤمن","deadline":"2026-12-24","deadlineText":"24/12/2026","docNote":""}];
+  const KOBO_TASKS = [];
   /* KOBO_TASKS_END */
-  INITIAL_TASKS.push(...KOBO_TASKS);
+  const CUSTOM_COL = "exhibition_custom_tasks";
+  const ADMIN_PIN = "4499";
+  let adminUnlocked = false;
+  let customTasksMap = {};
+
+  function getActiveTasks() {
+    const merged = new Map();
+    for (const t of INITIAL_TASKS) {
+      merged.set(t.id, { ...t });
+    }
+    for (const [id, ct] of Object.entries(customTasksMap)) {
+      if (ct.deleted) {
+        merged.delete(id);
+      } else {
+        merged.set(id, { ...ct, id });
+      }
+    }
+    return [...merged.values()];
+  }
 
   const STORAGE_KEY = "avcdp_exhibition_tasks_state_v1";
   let savedState = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
@@ -506,7 +685,7 @@
 
   async function syncTaskToCloud(id) {
     const entry = savedState[id] || {};
-    const taskObj = INITIAL_TASKS.find(t => t.id === id);
+    const taskObj = getActiveTasks().find(t => t.id === id);
     const doneVal = Boolean(entry.done);
     const noteVal = String(entry.note !== undefined ? entry.note : (taskObj?.docNote || "")).slice(0, 500);
     try {
@@ -565,7 +744,7 @@
     const sel = document.getElementById("f-person");
     const prevPerson = sel.value;
     sel.innerHTML = '<option value="all">كل المكلفين بالتنفيذ</option>';
-    const names = [...new Set(INITIAL_TASKS.map(t => t.assignee))];
+    const names = [...new Set(getActiveTasks().map(t => t.assignee))];
     names.forEach(n => {
       const opt = document.createElement("option");
       opt.value = n;
@@ -579,7 +758,7 @@
     mSel.innerHTML = '<option value="all">كل المحاضر</option>';
     const meetings = [];
     const seen = new Set();
-    INITIAL_TASKS.forEach(t => {
+    getActiveTasks().forEach(t => {
       if (!seen.has(t.meeting)) {
         seen.add(t.meeting);
         meetings.push({ num: t.meeting, label: t.meetingLabel, date: t.meetingDate });
@@ -599,10 +778,10 @@
   }
 
   function updateKPIs() {
-    const total = INITIAL_TASKS.length;
-    const doneCount = INITIAL_TASKS.filter(t => isDone(t.id)).length;
+    const total = getActiveTasks().length;
+    const doneCount = getActiveTasks().filter(t => isDone(t.id)).length;
     const pendingCount = total - doneCount;
-    const lateCount = INITIAL_TASKS.filter(t => isLate(t)).length;
+    const lateCount = getActiveTasks().filter(t => isLate(t)).length;
     const pct = total ? Math.round((doneCount / total) * 100) : 0;
 
     document.getElementById("kpi-total").textContent = total;
@@ -619,7 +798,7 @@
     const fs = document.getElementById("f-status").value;
     const q = document.getElementById("f-search").value.trim().toLowerCase();
 
-    const filtered = INITIAL_TASKS.filter(t => {
+    const filtered = getActiveTasks().filter(t => {
       if (fm !== "all" && String(t.meeting) !== fm) return false;
       if (fp !== "all" && t.assignee !== fp) return false;
       if (fs === "done" && !isDone(t.id)) return false;
@@ -688,7 +867,7 @@
 
   function renderPeople() {
     const map = {};
-    INITIAL_TASKS.forEach(t => {
+    getActiveTasks().forEach(t => {
       if (!map[t.assignee]) map[t.assignee] = { total: 0, done: 0 };
       map[t.assignee].total++;
       if (isDone(t.id)) map[t.assignee].done++;
@@ -720,8 +899,8 @@
 
   window.switchTab = function(tab, btn) {
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    ["tasks", "people", "kpis"].forEach(id => {
+    if (btn) btn.classList.add("active");
+    ["tasks", "people", "kpis", "admin"].forEach(id => {
       document.getElementById("tab-" + id).classList.toggle("hidden", id !== tab);
     });
   };
@@ -730,7 +909,7 @@
 
   window.exportCSV = function() {
     const headers = ["المحضر", "رقم المهمة", "المهمة", "المكلف بالتنفيذ", "الموعد النهائي", "الحالة", "الملاحظات"];
-    const rows = INITIAL_TASKS.map(t => [
+    const rows = getActiveTasks().map(t => [
       t.meetingLabel,
       t.num,
       `"${t.title.replace(/"/g, '""')}"`,
@@ -754,9 +933,9 @@
     if (typeof Chart === "undefined") return;
     Chart.defaults.font.family = "'Cairo', sans-serif";
 
-    const doneCount = INITIAL_TASKS.filter(t => isDone(t.id)).length;
-    const lateCount = INITIAL_TASKS.filter(t => isLate(t)).length;
-    const pendingOnTime = INITIAL_TASKS.length - doneCount - lateCount;
+    const doneCount = getActiveTasks().filter(t => isDone(t.id)).length;
+    const lateCount = getActiveTasks().filter(t => isLate(t)).length;
+    const pendingOnTime = getActiveTasks().length - doneCount - lateCount;
 
     const statusCtx = document.getElementById("chart-status")?.getContext("2d");
     if (statusCtx) {
@@ -788,7 +967,7 @@
     }
 
     const meetingMap = new Map();
-    INITIAL_TASKS.forEach(t => {
+    getActiveTasks().forEach(t => {
       if (!meetingMap.has(t.meeting)) {
         meetingMap.set(t.meeting, { num: t.meeting, label: t.meetingLabel, done: 0, pending: 0 });
       }
@@ -843,9 +1022,10 @@
     renderCharts();
     renderTasks();
     renderPeople();
+    if (adminUnlocked) renderAdminList();
   }
 
-  // Real-time Firestore listener
+  // Real-time Firestore listener for task statuses (done/note)
   onSnapshot(collection(db, TASKS_COL), (snapshot) => {
     snapshot.forEach((docSnap) => {
       const data = docSnap.data();
@@ -858,7 +1038,7 @@
     renderAll();
     const statusEl = document.getElementById("sync-status-text");
     if (statusEl) {
-      statusEl.innerHTML = '<strong>🟢 متصل مباشرة بقاعدة البيانات (Firestore):</strong> أي تغيير في حالة (تم / غير جاهزة) أو الملاحظات يُحفظ ويظهر فوراً للجميع.';
+      statusEl.innerHTML = '<strong>🟢 متصل مباشرة بقاعدة البيانات (Firestore):</strong> أي إضافة أو تعديل أو تغيير حالة (تم / غير جاهزة) يُحفظ ويظهر فوراً للجميع.';
     }
   }, (err) => {
     console.error("Firestore listen error:", err);
@@ -872,46 +1052,216 @@
     }
   });
 
-  const KOBO_PROXY_URL = "https://kobo-exhibition-proxy.mjarullh-land.workers.dev";
+  // Real-time Firestore listener for custom/edited tasks
+  onSnapshot(collection(db, CUSTOM_COL), (snapshot) => {
+    customTasksMap = {};
+    snapshot.forEach((docSnap) => {
+      customTasksMap[docSnap.id] = docSnap.data();
+    });
+    populatePeopleFilter();
+    renderAll();
+  });
 
-  window.syncFromKobo = async function(manual = false) {
-    const btn = document.getElementById("btn-kobo-sync");
-    if (btn) {
-      btn.disabled = true;
-      btn.textContent = "⏳ جاري السحب من كوبو...";
+  // PIN Gate & Admin Panel
+  window.openAdminGate = function() {
+    if (adminUnlocked) {
+      switchTab("admin", null);
+      renderAdminList();
+      return;
     }
-    try {
-      const res = await fetch(KOBO_PROXY_URL, { cache: "no-store" });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const payload = await res.json();
-      const incoming = payload.tasks || [];
-      let added = 0;
-      const existingIds = new Set(INITIAL_TASKS.map(t => t.id));
-      for (const task of incoming) {
-        if (!existingIds.has(task.id)) {
-          INITIAL_TASKS.push(task);
-          existingIds.add(task.id);
-          added++;
-        }
-      }
-      populatePeopleFilter();
-      renderAll();
-      if (btn) {
-        btn.textContent = added > 0 ? `✅ تم سحب ${added} مهمة جديدة` : "✅ محدث من كوبو";
-        setTimeout(() => { btn.textContent = "🔄 تحديث من كوبو"; }, 3000);
-      }
-    } catch (err) {
-      console.error("Kobo sync error:", err);
-      if (manual) alert("تعذر السحب من كوبو: " + err.message);
-      if (btn) btn.textContent = "🔄 تحديث من كوبو";
-    } finally {
-      if (btn) btn.disabled = false;
+    document.getElementById("pin-input").value = "";
+    document.getElementById("pin-error").style.display = "none";
+    document.getElementById("pin-modal").classList.add("open");
+    setTimeout(() => document.getElementById("pin-input").focus(), 100);
+  };
+
+  window.closePinModal = function() {
+    document.getElementById("pin-modal").classList.remove("open");
+  };
+
+  window.verifyPin = function() {
+    const val = document.getElementById("pin-input").value.trim();
+    if (val === ADMIN_PIN) {
+      adminUnlocked = true;
+      closePinModal();
+      switchTab("admin", null);
+      renderAdminList();
+    } else {
+      document.getElementById("pin-error").style.display = "block";
     }
   };
 
+  window.toggleCustomMeeting = function() {
+    const isC = document.getElementById("adm-meeting").value === "custom";
+    document.getElementById("adm-meeting-custom-wrap").classList.toggle("hidden", !isC);
+  };
+
+  window.toggleCustomAssignee = function() {
+    const isC = document.getElementById("adm-assignee-sel").value === "custom";
+    document.getElementById("adm-assignee-custom-wrap").classList.toggle("hidden", !isC);
+  };
+
+  window.toggleDeadlineDate = function() {
+    const isSpec = document.getElementById("adm-deadline-type").value === "specific_date";
+    document.getElementById("adm-deadline-date-wrap").classList.toggle("hidden", !isSpec);
+  };
+
+  window.resetAdminForm = function() {
+    document.getElementById("adm-id").value = "";
+    document.getElementById("adm-title").value = "";
+    document.getElementById("adm-note").value = "";
+    document.getElementById("adm-num").value = "1";
+    document.getElementById("admin-form-title").textContent = "➕ إضافة مهمة جديدة";
+    document.getElementById("adm-save-btn").textContent = "💾 حفظ وترحيل للوحة";
+    document.getElementById("adm-cancel-btn").classList.add("hidden");
+  };
+
+  window.saveAdminTask = async function() {
+    const existingId = document.getElementById("adm-id").value.trim();
+    const mSel = document.getElementById("adm-meeting").value;
+    const mNum = mSel === "custom" ? parseInt(document.getElementById("adm-meeting-custom").value, 10) : parseInt(mSel, 10);
+    if (!mNum || mNum < 1) { alert("يرجى إدخال رقم اجتماع صحيح"); return; }
+
+    const mDate = document.getElementById("adm-mdate").value || TODAY;
+    const num = (document.getElementById("adm-num").value || "1").trim();
+    const title = document.getElementById("adm-title").value.trim();
+    if (!title) { alert("يرجى كتابة نص المهمة"); return; }
+
+    const aSel = document.getElementById("adm-assignee-sel").value;
+    const assignee = aSel === "custom" ? document.getElementById("adm-assignee-custom").value.trim() : aSel;
+    if (!assignee) { alert("يرجى تحديد المكلف بالتنفيذ"); return; }
+
+    const dType = document.getElementById("adm-deadline-type").value;
+    const dDate = document.getElementById("adm-deadline-date").value;
+    let deadline = "continuous";
+    let deadlineText = "مستمر";
+    if (dType === "specific_date" && dDate) {
+      deadline = dDate;
+      const p = dDate.split("-");
+      deadlineText = p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : dDate;
+    } else if (dType === "same_day") {
+      deadline = mDate;
+      deadlineText = "فوري (نفس اليوم)";
+    } else if (dType === "next_week") {
+      deadline = "next-week";
+      deadlineText = "الأسبوع المقبل";
+    }
+
+    const docNote = document.getElementById("adm-note").value.trim();
+    const taskId = existingId || ("task-" + Date.now());
+    const btn = document.getElementById("adm-save-btn");
+    btn.disabled = true;
+    btn.textContent = "⏳ جاري الحفظ...";
+
+    try {
+      await setDoc(doc(db, CUSTOM_COL, taskId), {
+        meeting: mNum,
+        meetingLabel: `المحضر ${mNum}`,
+        meetingDate: mDate,
+        num,
+        title,
+        assignee,
+        deadline,
+        deadlineText,
+        docNote,
+        deleted: false,
+        updatedAt: serverTimestamp()
+      });
+      resetAdminForm();
+      alert(existingId ? "✅ تم حفظ التعديل وتحديث اللوحة الرئيسية!" : "✅ تم إضافة المهمة وترحيلها للوحة الرئيسية!");
+    } catch (err) {
+      console.error("Save task error:", err);
+      alert("تعذر الحفظ: " + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = document.getElementById("adm-id").value ? "💾 حفظ التعديل" : "💾 حفظ وترحيل للوحة";
+    }
+  };
+
+  window.editAdminTask = function(id) {
+    const t = getActiveTasks().find(x => x.id === id);
+    if (!t) return;
+    document.getElementById("adm-id").value = t.id;
+    const mEl = document.getElementById("adm-meeting");
+    if ([...mEl.options].some(o => o.value === String(t.meeting))) {
+      mEl.value = String(t.meeting);
+    } else {
+      mEl.value = "custom";
+      document.getElementById("adm-meeting-custom").value = t.meeting;
+    }
+    toggleCustomMeeting();
+    document.getElementById("adm-mdate").value = t.meetingDate || TODAY;
+    document.getElementById("adm-num").value = t.num || "1";
+    document.getElementById("adm-title").value = t.title || "";
+    document.getElementById("adm-note").value = t.docNote || "";
+
+    const aEl = document.getElementById("adm-assignee-sel");
+    if ([...aEl.options].some(o => o.value === t.assignee)) {
+      aEl.value = t.assignee;
+    } else {
+      aEl.value = "custom";
+      document.getElementById("adm-assignee-custom").value = t.assignee;
+    }
+    toggleCustomAssignee();
+
+    const dEl = document.getElementById("adm-deadline-type");
+    if (t.deadline === "continuous") dEl.value = "continuous";
+    else if (t.deadline === "next-week") dEl.value = "next_week";
+    else {
+      dEl.value = "specific_date";
+      document.getElementById("adm-deadline-date").value = t.deadline;
+    }
+    toggleDeadlineDate();
+
+    document.getElementById("admin-form-title").textContent = `✏️ تعديل المهمة (${t.meetingLabel} - م ${t.num})`;
+    document.getElementById("adm-save-btn").textContent = "💾 حفظ التعديل";
+    document.getElementById("adm-cancel-btn").classList.remove("hidden");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  window.deleteAdminTask = async function(id) {
+    if (!confirm("هل أنت متأكد من حذف هذه المهمة من اللوحة؟")) return;
+    const t = getActiveTasks().find(x => x.id === id);
+    if (!t) return;
+    try {
+      await setDoc(doc(db, CUSTOM_COL, id), {
+        meeting: t.meeting,
+        meetingLabel: t.meetingLabel,
+        meetingDate: t.meetingDate || "",
+        num: t.num,
+        title: t.title,
+        assignee: t.assignee,
+        deadline: t.deadline,
+        deadlineText: t.deadlineText,
+        docNote: t.docNote || "",
+        deleted: true,
+        updatedAt: serverTimestamp()
+      });
+    } catch (err) {
+      alert("تعذر الحذف: " + err.message);
+    }
+  };
+
+  function renderAdminList() {
+    const box = document.getElementById("admin-tasks-list");
+    if (!box) return;
+    const tasks = getActiveTasks();
+    box.innerHTML = tasks.map(t => `
+      <div class="admin-item">
+        <div style="flex:1;min-width:220px;">
+          <div style="font-size:.78rem;color:var(--muted);font-weight:700;">${t.meetingLabel} • م ${t.num} • 👤 ${t.assignee} • 📅 ${t.deadlineText}</div>
+          <div style="font-weight:700;font-size:.92rem;">${t.title}</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn-edit" onclick="editAdminTask('${t.id}')">✏️ تعديل</button>
+          <button class="btn-danger" onclick="deleteAdminTask('${t.id}')">🗑️ حذف</button>
+        </div>
+      </div>
+    `).join("") || '<div style="color:var(--muted);text-align:center;padding:16px;">لا توجد مهام.</div>';
+  }
+
   populatePeopleFilter();
   renderAll();
-  syncFromKobo(false);
 </script>
 </body>
 </html>
