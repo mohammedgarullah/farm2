@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة متابعة مهام المعرض التسويقي الزراعي — AVCDP</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f4f7f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #0f766e;
+      --primary-light: #ccfbf1;
+      --amber: #b45309;
+      --amber-light: #fef3c7;
+      --ok-bg: #dcfce7;
+      --ok-tx: #166534;
+      --no-bg: #fee2e2;
+      --no-tx: #991b1b;
+      --warn-bg: #ffedd5;
+      --warn-tx: #9a3412;
+      --info-bg: #e0f2fe;
+      --info-tx: #075985;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Cairo', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a, #134e4a);
+      color: #fff;
+      padding: 22px 16px;
+      text-align: center;
+      box-shadow: 0 4px 16px rgba(0,0,0,.14);
+    }
+    header h1 { margin: 0 0 6px; font-size: 1.45rem; font-weight: 800; }
+    header p { margin: 0; color: #cbd5e1; font-size: .92rem; }
+    .header-badges {
+      display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 12px;
+    }
+    .h-badge {
+      background: rgba(255,255,255,.12);
+      border: 1px solid rgba(255,255,255,.22);
+      padding: 4px 12px; border-radius: 999px; font-size: .82rem; color: #f8fafc;
+    }
+    .container { max-width: 1320px; margin: 20px auto; padding: 0 14px 48px; }
+
+    /* Notice Banner */
+    .sync-banner {
+      background: #fffbeb; border: 1px solid #fde68a; color: #92400e;
+      border-radius: 12px; padding: 10px 16px; margin-bottom: 18px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      font-size: .88rem;
+    }
+
+    /* KPI Cards */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px; margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px 18px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.03);
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .kpi-label { font-size: .85rem; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 1.7rem; font-weight: 800; color: var(--text); }
+    .kpi-sub { font-size: .78rem; color: var(--muted); }
+    .kpi-card.ok .kpi-val { color: var(--ok-tx); }
+    .kpi-card.pending .kpi-val { color: var(--amber); }
+    .kpi-card.late .kpi-val { color: var(--no-tx); }
+    .kpi-card.pct .kpi-val { color: var(--primary); }
+
+    /* Progress bar */
+    .progress-wrap {
+      background: #e2e8f0; border-radius: 999px; height: 10px; overflow: hidden; margin-top: 6px;
+    }
+    .progress-fill {
+      background: linear-gradient(90deg, #0f766e, #10b981);
+      height: 100%; border-radius: 999px; transition: width .3s ease;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px;
+    }
+    .tab-btn {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 18px; cursor: pointer;
+      font-family: inherit; font-size: .92rem; font-weight: 700; color: var(--muted);
+      transition: all .15s ease;
+    }
+    .tab-btn:hover { border-color: var(--primary); color: var(--text); }
+    .tab-btn.active {
+      background: var(--primary); color: #fff; border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(15,118,110,.22);
+    }
+
+    .section-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px; margin-bottom: 18px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.03);
+    }
+    .section-title {
+      margin: 0 0 14px; font-size: 1.08rem; font-weight: 800;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    }
+
+    /* Filters */
+    .filters {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px; margin-bottom: 16px;
+    }
+    .filters select, .filters input {
+      width: 100%; padding: 9px 12px; border: 1px solid var(--border);
+      border-radius: 10px; font-family: inherit; font-size: .88rem;
+      background: #f8fafc; color: var(--text);
+    }
+    .filters select:focus, .filters input:focus {
+      outline: none; border-color: var(--primary); background: #fff;
+    }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    th, td {
+      padding: 11px 10px; border-bottom: 1px solid var(--border);
+      text-align: right; vertical-align: middle;
+    }
+    th {
+      background: #f8fafc; color: var(--muted); font-weight: 700;
+      white-space: nowrap;
+    }
+    tr:hover td { background: #f8fafc; }
+    tr.row-done td { background: #f0fdf4; }
+    tr.row-done .task-title { text-decoration: line-through; color: var(--muted); }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 10px; border-radius: 999px; font-size: .78rem; font-weight: 700;
+      white-space: nowrap;
+    }
+    .b-m2 { background: #e0f2fe; color: #0369a1; }
+    .b-m3 { background: #ede9fe; color: #6d28d9; }
+    .b-late { background: var(--no-bg); color: var(--no-tx); }
+    .b-today { background: var(--warn-bg); color: var(--warn-tx); }
+    .b-ok { background: var(--ok-bg); color: var(--ok-tx); }
+    .b-cont { background: #f1f5f9; color: #475569; }
+
+    /* Toggle Status Button */
+    .status-btn {
+      border: 1.5px solid transparent; border-radius: 10px;
+      padding: 6px 14px; font-family: inherit; font-size: .84rem; font-weight: 700;
+      cursor: pointer; transition: all .15s ease; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .status-btn.pending {
+      background: #fff; border-color: #f59e0b; color: #b45309;
+    }
+    .status-btn.pending:hover { background: #fef3c7; }
+    .status-btn.done {
+      background: #16a34a; border-color: #16a34a; color: #fff;
+    }
+    .status-btn.done:hover { background: #15803d; }
+
+    .note-input {
+      width: 100%; min-width: 140px; padding: 5px 8px;
+      border: 1px solid var(--border); border-radius: 8px;
+      font-family: inherit; font-size: .82rem; background: #fff;
+    }
+
+    /* Assignee Cards */
+    .person-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .person-card {
+      border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+      background: #f8fafc; cursor: pointer; transition: .15s;
+    }
+    .person-card:hover { border-color: var(--primary); background: #fff; }
+    .person-card h3 { margin: 0 0 6px; font-size: 1rem; }
+    .person-stats {
+      display: flex; justify-content: space-between; font-size: .84rem; color: var(--muted);
+    }
+
+    .btn-outline {
+      background: #fff; border: 1px solid var(--border); color: var(--text);
+      padding: 7px 14px; border-radius: 9px; font-family: inherit;
+      font-size: .84rem; font-weight: 700; cursor: pointer;
+    }
+    .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>لوحة متابعة مهام المعرض التسويقي الزراعي — مشروع AVCDP</h1>
+  <p>مؤسسة استجابة للأعمال الإنسانية والإغاثية | الممول: البرنامج السعودي لتنمية وإعمار اليمن</p>
+  <div class="header-badges">
+    <span class="h-badge">📅 موعد المعرض: 30 يناير – 1 فبراير 2027م</span>
+    <span class="h-badge">📍 قاعة هود باعباد – جامعة حضرموت – المكلا</span>
+    <span class="h-badge">📋 المحاضر المدرجة: المحضر الثاني + المحضر الثالث</span>
+  </div>
+</header>
+
+<div class="container">
+  <div class="sync-banner" id="sync-banner" style="background:#f0fdf4;border-color:#bbf7d0;color:#166534;">
+    <div id="sync-status-text">
+      <strong>🟢 جاري الاتصال بقاعدة البيانات السحابية (Firestore)...</strong>
+      سيتم حفظ ومزامنة حالة (تم / غير جاهزة) والملاحظات لحظياً لجميع من يفتح الرابط.
+    </div>
+    <button class="btn-outline" onclick="exportCSV()">⬇️ تصدير التقرير (CSV)</button>
+  </div>
+
+  <!-- KPI Summary -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <span class="kpi-label">إجمالي المهام</span>
+      <span class="kpi-val" id="kpi-total">0</span>
+      <span class="kpi-sub">من المحضرين الثاني والثالث</span>
+    </div>
+    <div class="kpi-card ok">
+      <span class="kpi-label">المهام المنجزة (تم)</span>
+      <span class="kpi-val" id="kpi-done">0</span>
+      <span class="kpi-sub">مؤشر الإنجاز الفعلي</span>
+    </div>
+    <div class="kpi-card pending">
+      <span class="kpi-label">غير جاهزة (قيد المتابعة)</span>
+      <span class="kpi-val" id="kpi-pending">0</span>
+      <span class="kpi-sub">بانتظار التأكيد بالإنجاز</span>
+    </div>
+    <div class="kpi-card late">
+      <span class="kpi-label">متأخرة عن الموعد</span>
+      <span class="kpi-val" id="kpi-late">0</span>
+      <span class="kpi-sub">تجاوزت تاريخ الاستحقاق ولم تُنجز</span>
+    </div>
+    <div class="kpi-card pct">
+      <span class="kpi-label">نسبة الإنجاز الكلية</span>
+      <span class="kpi-val" id="kpi-pct">0%</span>
+      <div class="progress-wrap"><div class="progress-fill" id="kpi-bar" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <!-- Navigation Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('tasks', this)">📋 جدول متابعة المهام</button>
+    <button class="tab-btn" onclick="switchTab('people', this)">👥 المتابعة حسب المكلف</button>
+    <button class="tab-btn" onclick="switchTab('kpis', this)">🎯 مؤشرات الأداء ومراحل العمل</button>
+  </div>
+
+  <!-- TAB 1: Tasks -->
+  <div id="tab-tasks" class="section-card">
+    <div class="section-title">
+      <span>جدول المهام والتكليفات</span>
+      <span style="font-size:.82rem; color:var(--muted); font-weight:600;">اضغط على الحالة لتبديلها بين (غير جاهزة) و (تم)</span>
+    </div>
+
+    <div class="filters">
+      <select id="f-meeting" onchange="renderTasks()">
+        <option value="all">كل المحاضر</option>
+        <option value="2">محضر الاجتماع الثاني (16/12/2026)</option>
+        <option value="3">محضر الاجتماع الثالث (23/12/2026)</option>
+      </select>
+      <select id="f-person" onchange="renderTasks()">
+        <option value="all">كل المكلفين بالتنفيذ</option>
+      </select>
+      <select id="f-status" onchange="renderTasks()">
+        <option value="all">كل الحالات</option>
+        <option value="pending">غير جاهزة فقط</option>
+        <option value="done">تم (المنجزة فقط)</option>
+        <option value="late">المتأخرة فقط</option>
+      </select>
+      <input type="text" id="f-search" placeholder="🔍 ابحث في نص المهمة أو المكلف..." oninput="renderTasks()" />
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>المحضر</th>
+            <th>م</th>
+            <th>المهمة / التكليف</th>
+            <th>المكلف بالتنفيذ</th>
+            <th>الموعد النهائي</th>
+            <th>حالة الموعد</th>
+            <th>الحالة (للمدير)</th>
+            <th>ملاحظات المتابعة</th>
+          </tr>
+        </thead>
+        <tbody id="tasks-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 2: By Assignee -->
+  <div id="tab-people" class="section-card hidden">
+    <div class="section-title">
+      <span>ملخص المهام حسب المكلف بالتنفيذ</span>
+      <span style="font-size:.82rem; color:var(--muted); font-weight:600;">اضغط على أي بطاقة لتصفية مهامه في الجدول</span>
+    </div>
+    <div class="person-grid" id="people-grid"></div>
+  </div>
+
+  <!-- TAB 3: KPIs & Phases -->
+  <div id="tab-kpis" class="section-card hidden">
+    <div class="section-title">
+      <span>مصفوفة مؤشرات قياس الأداء (KPIs) — من ملف مهام التحضير</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>م</th>
+            <th>المؤشر</th>
+            <th>المستهدف المبدئي المقترح</th>
+            <th>أداة ومصدر التحقق</th>
+            <th>المسؤول</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td>إجمالي عدد حضور/زوار المعرض</td><td>1,500 – 3,000 زائر</td><td>استمارة تسجيل إلكترونية / عداد يدوي عند البوابة</td><td>فريق المتابعة والاستقبال</td></tr>
+          <tr><td>2</td><td>إجمالي عدد العارضين المشاركين</td><td>40 – 60 عارضاً</td><td>كشوفات التسجيل النهائية وتوقيعات استلام الأركان</td><td>اللجنة المشتركة</td></tr>
+          <tr><td>3</td><td>عدد الشركات والجهات التي أُبرمت معها شراكات</td><td>5 – 10 شراكات / تفاهمات</td><td>نسخ مذكرات التفاهم الموقعة ومحاضر الاتفاقيات</td><td>العلاقات العامة ومدير المشروع</td></tr>
+          <tr><td>4</td><td>إجمالي عدد مشاهدات منشورات المعرض</td><td>50,000 – 100,000 مشاهدة</td><td>تقارير الإحصاءات الرقمية (Insights) لمنصات التواصل</td><td>المسؤول الإعلامي</td></tr>
+          <tr><td>5</td><td>عدد اتفاقيات الربط التجاري (B2B) وطلبات التوريد</td><td>15 – 25 طلب ربط تجاري</td><td>فواتير البيع أو عقود التوريد</td><td>فريق المتابعة والتقييم</td></tr>
+          <tr><td>6</td><td>نسبة مشاركة المجموعات النسوية من العارضين</td><td>15% – 25% من إجمالي العارضين</td><td>كشف حصر العارضين المصنف حسب النوع والانتماء</td><td>ضابط المتابعة والتقييم</td></tr>
+          <tr><td>7</td><td>مستوى رضا العارضين والزوار عن المعرض</td><td>80% فأكثر</td><td>استبيان تقييم سريع عبر KoboToolbox</td><td>فريق المتابعة والتقييم</td></tr>
+          <tr><td>8</td><td>عدد المشاركين في الندوات العلمية المصاحبة</td><td>150 – 200 مشارك</td><td>كشوفات الحضور اليومية للندوات العلمية</td><td>منسق الندوات (موسى العيدروس)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+  import { getFirestore, collection, doc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    projectId: "avcdp-portal",
+    appId: "1:972788317220:web:8ff08d84fa45d6b6c3acb1",
+    storageBucket: "avcdp-portal.firebasestorage.app",
+    apiKey: "AIzaSyDuoMOP0xTA2fP9qTWp6khMD90jogXtEO4",
+    authDomain: "avcdp-portal.firebaseapp.com",
+    messagingSenderId: "972788317220"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const TASKS_COL = "exhibition_tasks";
+
+  const TODAY = "2026-12-24";
+
+  const INITIAL_TASKS = [
+    // محضر الاجتماع الثاني (16/12/2026)
+    { id: "m2-1", meeting: 2, meetingLabel: "المحضر 2", meetingDate: "2026-12-16", num: "1", title: "تحديد وتثبيت الموعد النهائي لإقامة المعرض ومخاطبة السلطة المحافظ ومتابعته", assignee: "صالح باقالقل", deadline: "2026-12-16", deadlineText: "16/12/2026 (نفس اليوم)", docNote: "عاجل لبدء توجيه الدعوات" },
+    { id: "m2-2", meeting: 2, meetingLabel: "المحضر 2", meetingDate: "2026-12-16", num: "2", title: "إعداد كشف متكامل بالجمعيات الزراعية والجهات ذات العلاقة في المحافظات المستهدفة متضمناً بيانات التواصل", assignee: "م. موسى العيدروس", deadline: "2026-12-21", deadlineText: "21/12/2026 (الاثنين)", docNote: "" },
+    { id: "m2-3a", meeting: 2, meetingLabel: "المحضر 2", meetingDate: "2026-12-16", num: "3-أ", title: "إعداد كشف بالجمعيات والاتحادات النسوية مرفقاً بعناوينها وجهات الاتصال الخاصة بها", assignee: "محمد جار الله", deadline: "2026-12-20", deadlineText: "20/12/2026 (الأحد)", docNote: "" },
+    { id: "m2-3b", meeting: 2, meetingLabel: "المحضر 2", meetingDate: "2026-12-16", num: "3-ب", title: "إعداد كشف متكامل بالجهات المقترحة وإرسال روابط التسجيل الخاصة لهم بشكل شخصي", assignee: "مصعب حميدة", deadline: "2026-12-20", deadlineText: "20/12/2026", docNote: "" },
+    { id: "m2-4", meeting: 2, meetingLabel: "المحضر 2", meetingDate: "2026-12-16", num: "4", title: "التواصل المباشر مع شركات البذور والمدخلات الزراعية وكبار تجار الخضار وأسواق الجملة (الحلقات) لإشعارهم", assignee: "مصعب حميدة", deadline: "2026-12-24", deadlineText: "24/12/2026", docNote: "" },
+    { id: "m2-5", meeting: 2, meetingLabel: "المحضر 2", meetingDate: "2026-12-16", num: "5", title: "متابعة ملف الدعوات الرسمية الموجهة للجهات الاعتبارية والمؤسسات", assignee: "محمد جار الله ومصعب حميدة", deadline: "continuous", deadlineText: "مستمر (فور جهوزية الخطاب)", docNote: "" },
+    { id: "m2-6", meeting: 2, meetingLabel: "المحضر 2", meetingDate: "2026-12-16", num: "6", title: "إعداد وصياغة الإعلان العام للمعرض", assignee: "مطيع باحارثة", deadline: "2026-12-20", deadlineText: "20/12/2026 (الأحد)", docNote: "" },
+    { id: "m2-7", meeting: 2, meetingLabel: "المحضر 2", meetingDate: "2026-12-16", num: "7", title: "إعداد المخطط الهندسي للمعرض وتقسيم وتوزيع الأركان", assignee: "م. عماد بامؤمن", deadline: "2026-12-20", deadlineText: "20/12/2026 (الأحد)", docNote: "" },
+    { id: "m2-8", meeting: 2, meetingLabel: "المحضر 2", meetingDate: "2026-12-16", num: "8", title: "تجهيز وسائل ومواد الدعاية والإعلان الخاصة بالمعرض (بما يشمل الإعلان العام وروابط التسجيل للعامة)", assignee: "مطيع باحارثة", deadline: "2026-12-21", deadlineText: "21/12/2026 (الاثنين)", docNote: "" },
+    { id: "m2-9", meeting: 2, meetingLabel: "المحضر 2", meetingDate: "2026-12-16", num: "9", title: "إعداد الدعوات الخاصة وروابط التسجيل للمشاركين في المنتدى والجلسات العلمية المصاحبة للمعرض", assignee: "م. موسى العيدروس", deadline: "2026-12-21", deadlineText: "21/12/2026 (الاثنين)", docNote: "" },
+    { id: "m2-10", meeting: 2, meetingLabel: "المحضر 2", meetingDate: "2026-12-16", num: "10", title: "تجهيز الموازنة التشغيلية للمعرض وتقديمها للاعتماد", assignee: "م. موسى + الإعلام + اللوجستية + العلاقات", deadline: "2026-12-17", deadlineText: "17/12/2026 (الخميس)", docNote: "تُعتمد يوم الأحد" },
+    { id: "m2-11", meeting: 2, meetingLabel: "المحضر 2", meetingDate: "2026-12-16", num: "11", title: "إعداد الخطة التفصيلية لبرنامج وفعاليات أيام المعرض الأربعة", assignee: "محمد جار الله", deadline: "2026-12-21", deadlineText: "21/12/2026", docNote: "" },
+    { id: "m2-12", meeting: 2, meetingLabel: "المحضر 2", meetingDate: "2026-12-16", num: "12", title: "إعداد الموازنة المالية التفصيلية للمعرض", assignee: "وجدي بامؤمن", deadline: "2026-12-20", deadlineText: "20/12/2026", docNote: "" },
+
+    // محضر الاجتماع الثالث (23/12/2026)
+    { id: "m3-1", meeting: 3, meetingLabel: "المحضر 3", meetingDate: "2026-12-23", num: "1", title: "القيام بزيارات تنسيقية لكل من: الجيلاني، وباعلوي، ومكتب الشؤون الاجتماعية", assignee: "صالح باقالقل وم. موسى العيدروس", deadline: "2026-12-24", deadlineText: "24/12/2026 (الخميس)", docNote: "زيارات تنسيقية" },
+    { id: "m3-2", meeting: 3, meetingLabel: "المحضر 3", meetingDate: "2026-12-23", num: "2", title: "متابعة توجيهات المحافظ والرعاية", assignee: "صالح باقالقل", deadline: "continuous", deadlineText: "مستمر", docNote: "" },
+    { id: "m3-3", meeting: 3, meetingLabel: "المحضر 3", meetingDate: "2026-12-23", num: "3", title: "تشكيل الفريق الإعلامي الخاص بالمعرض", assignee: "مطيع باحارثة", deadline: "2026-12-27", deadlineText: "27/12/2026", docNote: "" },
+    { id: "m3-4", meeting: 3, meetingLabel: "المحضر 3", meetingDate: "2026-12-23", num: "4", title: "عقد اجتماع تنسيقي مع الفريق الإعلامي لمناقشة خطة الإعلان والتغطية", assignee: "عماد بامؤمن ومطيع باحارثة", deadline: "2026-12-27", deadlineText: "27/12/2026", docNote: "" },
+    { id: "m3-5", meeting: 3, meetingLabel: "المحضر 3", meetingDate: "2026-12-23", num: "5", title: "استعراض وتجهيز قائمة المدعوين والمشاركين وإرسال الرسائل النصية لهم والتواصل مع الأخوات (عزه باقالقل وسارة الجابري) الأسرة السعيدة والترتيب معهن", assignee: "مصعب حيمدية", deadline: "2026-12-27", deadlineText: "27/12/2026", docNote: "" },
+    { id: "m3-6", meeting: 3, meetingLabel: "المحضر 3", meetingDate: "2026-12-23", num: "6", title: "عقد اجتماع خاص بترتيب وتجهيز ركن المؤسسة والمشروع في المعرض", assignee: "عماد بامؤمن، مصعب حيمدية، التميمي، وبامخرمة", deadline: "2026-12-24", deadlineText: "24/12/2026", docNote: "" },
+    { id: "m3-7", meeting: 3, meetingLabel: "المحضر 3", meetingDate: "2026-12-23", num: "7", title: "إعداد خطة برنامج النزول الميداني في حضرموت", assignee: "م. موسى العيدروس", deadline: "next-week", deadlineText: "الأسبوع المقبل", docNote: "" },
+    { id: "m3-8", meeting: 3, meetingLabel: "المحضر 3", meetingDate: "2026-12-23", num: "8", title: "تجهيز واعتماد المخطط النهائي لقاعة المعرض وتوزيع الأركان", assignee: "م. عماد بامؤمن والمهندس المختص", deadline: "next-week", deadlineText: "الأسبوع المقبل", docNote: "" },
+    { id: "m3-9", meeting: 3, meetingLabel: "المحضر 3", meetingDate: "2026-12-23", num: "9", title: "نشر الإعلان الرسمي عن المعرض على الصفحة الرسمية", assignee: "مطيع باحارثة", deadline: "2026-12-31", deadlineText: "31/12/2026 (الخميس)", docNote: "" },
+    { id: "m3-10", meeting: 3, meetingLabel: "المحضر 3", meetingDate: "2026-12-23", num: "10", title: "إعداد الموازنة العامة للمعرض ومتابعة الموازنات الخاصة", assignee: "وجدي باحارثة", deadline: "2026-12-31", deadlineText: "31/12/2026 (الخميس)", docNote: "" }
+  ];
+
+  const STORAGE_KEY = "avcdp_exhibition_tasks_state_v1";
+  let savedState = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(savedState));
+  }
+
+  async function syncTaskToCloud(id) {
+    const entry = savedState[id] || {};
+    const taskObj = INITIAL_TASKS.find(t => t.id === id);
+    const doneVal = Boolean(entry.done);
+    const noteVal = String(entry.note !== undefined ? entry.note : (taskObj?.docNote || "")).slice(0, 500);
+    try {
+      await setDoc(doc(db, TASKS_COL, id), {
+        done: doneVal,
+        note: noteVal,
+        updatedAt: serverTimestamp(),
+        updatedBy: "لوحة المتابعة"
+      }, { merge: true });
+    } catch (err) {
+      console.error("Firestore write error:", err);
+      alert("تعذر الحفظ في السحابة، تحقق من اتصال الإنترنت: " + err.message);
+    }
+  }
+
+  function isDone(id) {
+    return Boolean(savedState[id]?.done);
+  }
+
+  function getNote(id, fallback) {
+    return savedState[id]?.note !== undefined ? savedState[id].note : (fallback || "");
+  }
+
+  function isLate(task) {
+    if (isDone(task.id)) return false;
+    if (!task.deadline || task.deadline === "continuous" || task.deadline === "next-week") return false;
+    return task.deadline < TODAY;
+  }
+
+  function getDeadlineBadge(task) {
+    if (isDone(task.id)) return '<span class="badge b-ok">منجزة ✓</span>';
+    if (task.deadline === "continuous" || task.deadline === "next-week") {
+      return '<span class="badge b-cont">مفتوح / قادم</span>';
+    }
+    if (task.deadline < TODAY) return '<span class="badge b-late">متأخرة</span>';
+    if (task.deadline === TODAY) return '<span class="badge b-today">مستحق اليوم</span>';
+    return '<span class="badge b-cont">قادم</span>';
+  }
+
+  window.toggleTask = function(id) {
+    if (!savedState[id]) savedState[id] = {};
+    savedState[id].done = !savedState[id].done;
+    saveState();
+    renderAll();
+    syncTaskToCloud(id);
+  };
+
+  window.updateNote = function(id, val) {
+    if (!savedState[id]) savedState[id] = {};
+    savedState[id].note = val;
+    saveState();
+    syncTaskToCloud(id);
+  };
+
+  function populatePeopleFilter() {
+    const sel = document.getElementById("f-person");
+    const names = [...new Set(INITIAL_TASKS.map(t => t.assignee))];
+    names.forEach(n => {
+      const opt = document.createElement("option");
+      opt.value = n;
+      opt.textContent = n;
+      sel.appendChild(opt);
+    });
+  }
+
+  function updateKPIs() {
+    const total = INITIAL_TASKS.length;
+    const doneCount = INITIAL_TASKS.filter(t => isDone(t.id)).length;
+    const pendingCount = total - doneCount;
+    const lateCount = INITIAL_TASKS.filter(t => isLate(t)).length;
+    const pct = total ? Math.round((doneCount / total) * 100) : 0;
+
+    document.getElementById("kpi-total").textContent = total;
+    document.getElementById("kpi-done").textContent = doneCount;
+    document.getElementById("kpi-pending").textContent = pendingCount;
+    document.getElementById("kpi-late").textContent = lateCount;
+    document.getElementById("kpi-pct").textContent = pct + "%";
+    document.getElementById("kpi-bar").style.width = pct + "%";
+  }
+
+  function renderTasks() {
+    const fm = document.getElementById("f-meeting").value;
+    const fp = document.getElementById("f-person").value;
+    const fs = document.getElementById("f-status").value;
+    const q = document.getElementById("f-search").value.trim().toLowerCase();
+
+    const filtered = INITIAL_TASKS.filter(t => {
+      if (fm !== "all" && String(t.meeting) !== fm) return false;
+      if (fp !== "all" && t.assignee !== fp) return false;
+      if (fs === "done" && !isDone(t.id)) return false;
+      if (fs === "pending" && isDone(t.id)) return false;
+      if (fs === "late" && !isLate(t)) return false;
+      if (q && !(t.title + " " + t.assignee).toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    const tbody = document.getElementById("tasks-body");
+    tbody.innerHTML = filtered.map(t => {
+      const done = isDone(t.id);
+      const mBadge = t.meeting === 2 ? "b-m2" : "b-m3";
+      const noteVal = getNote(t.id, t.docNote).replace(/"/g, "&quot;");
+      return `
+        <tr class="${done ? 'row-done' : ''}">
+          <td><span class="badge ${mBadge}">${t.meetingLabel}</span></td>
+          <td><strong>${t.num}</strong></td>
+          <td class="task-title">${t.title}</td>
+          <td><strong>${t.assignee}</strong></td>
+          <td style="white-space:nowrap">${t.deadlineText}</td>
+          <td>${getDeadlineBadge(t)}</td>
+          <td>
+            <button class="status-btn ${done ? 'done' : 'pending'}" onclick="toggleTask('${t.id}')">
+              ${done ? '✓ تم' : '⏳ غير جاهزة'}
+            </button>
+          </td>
+          <td>
+            <input class="note-input" type="text" value="${noteVal}" placeholder="أضف ملاحظة..." onchange="updateNote('${t.id}', this.value)" />
+          </td>
+        </tr>
+      `;
+    }).join("") || '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px;">لا توجد مهام مطابقة للبحث.</td></tr>';
+  }
+
+  function renderPeople() {
+    const map = {};
+    INITIAL_TASKS.forEach(t => {
+      if (!map[t.assignee]) map[t.assignee] = { total: 0, done: 0 };
+      map[t.assignee].total++;
+      if (isDone(t.id)) map[t.assignee].done++;
+    });
+
+    const grid = document.getElementById("people-grid");
+    grid.innerHTML = Object.entries(map).map(([name, st]) => {
+      const pct = Math.round((st.done / st.total) * 100);
+      return `
+        <div class="person-card" onclick="filterByPerson('${name.replace(/'/g, "\\'")}')">
+          <h3>${name}</h3>
+          <div class="person-stats">
+            <span>المهام: <strong>${st.total}</strong></span>
+            <span>المنجزة: <strong style="color:var(--ok-tx)">${st.done}</strong></span>
+            <span>المتبقية: <strong style="color:var(--amber)">${st.total - st.done}</strong></span>
+          </div>
+          <div class="progress-wrap"><div class="progress-fill" style="width:${pct}%"></div></div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  window.filterByPerson = function(name) {
+    document.getElementById("f-person").value = name;
+    const firstTab = document.querySelector(".tab-btn");
+    switchTab("tasks", firstTab);
+    renderTasks();
+  };
+
+  window.switchTab = function(tab, btn) {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    ["tasks", "people", "kpis"].forEach(id => {
+      document.getElementById("tab-" + id).classList.toggle("hidden", id !== tab);
+    });
+  };
+
+  window.renderTasks = renderTasks;
+
+  window.exportCSV = function() {
+    const headers = ["المحضر", "رقم المهمة", "المهمة", "المكلف بالتنفيذ", "الموعد النهائي", "الحالة", "الملاحظات"];
+    const rows = INITIAL_TASKS.map(t => [
+      t.meetingLabel,
+      t.num,
+      `"${t.title.replace(/"/g, '""')}"`,
+      `"${t.assignee}"`,
+      `"${t.deadlineText}"`,
+      isDone(t.id) ? "تم" : "غير جاهزة",
+      `"${getNote(t.id, t.docNote).replace(/"/g, '""')}"`
+    ]);
+    const csv = "\uFEFF" + [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "متابعة_مهام_المعرض_التسويقي.csv";
+    a.click();
+  };
+
+  function renderAll() {
+    updateKPIs();
+    renderTasks();
+    renderPeople();
+  }
+
+  // Real-time Firestore listener
+  onSnapshot(collection(db, TASKS_COL), (snapshot) => {
+    snapshot.forEach((docSnap) => {
+      const data = docSnap.data();
+      savedState[docSnap.id] = {
+        done: Boolean(data.done),
+        note: data.note !== undefined ? data.note : ""
+      };
+    });
+    saveState();
+    renderAll();
+    const statusEl = document.getElementById("sync-status-text");
+    if (statusEl) {
+      statusEl.innerHTML = '<strong>🟢 متصل مباشرة بقاعدة البيانات (Firestore):</strong> أي تغيير في حالة (تم / غير جاهزة) أو الملاحظات يُحفظ ويظهر فوراً للجميع.';
+    }
+  }, (err) => {
+    console.error("Firestore listen error:", err);
+    const banner = document.getElementById("sync-banner");
+    const statusEl = document.getElementById("sync-status-text");
+    if (banner && statusEl) {
+      banner.style.background = "#fffbeb";
+      banner.style.borderColor = "#fde68a";
+      banner.style.color = "#92400e";
+      statusEl.innerHTML = '<strong>⚠️ تعذر الاتصال اللحظي بالسحابة:</strong> يتم العرض من النسخة المحفوظة محلياً.';
+    }
+  });
+
+  populatePeopleFilter();
+  renderAll();
+</script>
+</body>
+</html>
