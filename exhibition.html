@@ -200,6 +200,74 @@
     .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
 
     .hidden { display: none; }
+
+    /* Mobile Task Cards */
+    .mobile-cards { display: none; flex-direction: column; gap: 12px; }
+    .task-card {
+      background: #fff; border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px;
+      box-shadow: 0 2px 6px rgba(0,0,0,.04);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .task-card.card-done {
+      background: #f0fdf4; border-color: #86efac;
+    }
+    .task-card.card-done .tc-title {
+      text-decoration: line-through; color: var(--muted);
+    }
+    .tc-top {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 6px;
+    }
+    .tc-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .tc-num {
+      font-size: .8rem; font-weight: 800; color: var(--muted);
+      background: #f1f5f9; padding: 2px 8px; border-radius: 8px;
+    }
+    .tc-title {
+      font-size: .96rem; font-weight: 700; color: var(--text); line-height: 1.55;
+    }
+    .tc-meta {
+      display: flex; flex-direction: column; gap: 4px;
+      font-size: .84rem; color: var(--muted);
+      background: #f8fafc; padding: 8px 10px; border-radius: 10px;
+    }
+    .task-card.card-done .tc-meta { background: rgba(255,255,255,.7); }
+    .tc-actions {
+      display: flex; flex-direction: column; gap: 8px; margin-top: 2px;
+    }
+    .tc-actions .status-btn {
+      width: 100%; justify-content: center; padding: 10px 14px; font-size: .92rem;
+    }
+    .tc-actions .note-input {
+      padding: 8px 10px; font-size: .9rem;
+    }
+
+    @media (max-width: 768px) {
+      header { padding: 16px 12px; }
+      header h1 { font-size: 1.15rem; }
+      header p { font-size: .8rem; }
+      .h-badge { font-size: .75rem; padding: 3px 10px; }
+      .container { margin: 12px auto; padding: 0 10px 36px; }
+      .sync-banner { font-size: .82rem; padding: 10px 12px; }
+      .sync-banner .btn-outline { width: 100%; text-align: center; }
+
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+      .kpi-card { padding: 12px; }
+      .kpi-val { font-size: 1.4rem; }
+      .kpi-card.pct { grid-column: 1 / -1; }
+
+      .tabs { gap: 6px; }
+      .tab-btn { flex: 1 1 auto; text-align: center; padding: 9px 10px; font-size: .84rem; }
+
+      .section-card { padding: 12px; border-radius: 12px; }
+      .filters { grid-template-columns: 1fr; gap: 8px; }
+      .filters select, .filters input, .note-input { font-size: 16px; }
+
+      #tab-tasks .table-wrap { display: none; }
+      #tab-tasks .mobile-cards { display: flex; }
+      .person-grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -301,6 +369,7 @@
         <tbody id="tasks-body"></tbody>
       </table>
     </div>
+    <div class="mobile-cards" id="tasks-cards"></div>
   </div>
 
   <!-- TAB 2: By Assignee -->
@@ -521,6 +590,37 @@
         </tr>
       `;
     }).join("") || '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px;">لا توجد مهام مطابقة للبحث.</td></tr>';
+
+    const cards = document.getElementById("tasks-cards");
+    if (cards) {
+      cards.innerHTML = filtered.map(t => {
+        const done = isDone(t.id);
+        const mBadge = t.meeting === 2 ? "b-m2" : "b-m3";
+        const noteVal = getNote(t.id, t.docNote).replace(/"/g, "&quot;");
+        return `
+          <div class="task-card ${done ? 'card-done' : ''}">
+            <div class="tc-top">
+              <div class="tc-badges">
+                <span class="badge ${mBadge}">${t.meetingLabel}</span>
+                <span class="tc-num">م ${t.num}</span>
+              </div>
+              ${getDeadlineBadge(t)}
+            </div>
+            <div class="tc-title">${t.title}</div>
+            <div class="tc-meta">
+              <div>👤 <strong>المكلف:</strong> ${t.assignee}</div>
+              <div>📅 <strong>الموعد:</strong> ${t.deadlineText}</div>
+            </div>
+            <div class="tc-actions">
+              <button class="status-btn ${done ? 'done' : 'pending'}" onclick="toggleTask('${t.id}')">
+                ${done ? '✓ تم الإنجاز' : '⏳ غير جاهزة — اضغط للتأكيد'}
+              </button>
+              <input class="note-input" type="text" value="${noteVal}" placeholder="أضف ملاحظة..." onchange="updateNote('${t.id}', this.value)" />
+            </div>
+          </div>
+        `;
+      }).join("") || '<div style="text-align:center;color:var(--muted);padding:24px;">لا توجد مهام مطابقة للبحث.</div>';
+    }
   }
 
   function renderPeople() {
