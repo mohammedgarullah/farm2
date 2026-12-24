@@ -363,7 +363,7 @@
       سيتم حفظ ومزامنة حالة (تم / غير جاهزة) والملاحظات لحظياً لجميع من يفتح الرابط.
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
-      <button class="btn-primary" onclick="openAdminGate()">🔐 إدارة المهام (إضافة / تعديل)</button>
+      <button class="btn-primary" id="btn-admin-gate" onclick="openAdminGate()">🔐 إدارة المهام (إضافة / تعديل)</button>
       <button class="btn-outline" onclick="exportCSV()">⬇️ تصدير التقرير (CSV)</button>
     </div>
   </div>
@@ -588,6 +588,9 @@
       <span>📋 تعديل أو حذف المهام الحالية</span>
     </div>
     <div class="admin-list" id="admin-tasks-list"></div>
+    <div style="margin-top:16px;text-align:center;">
+      <button class="btn-primary" onclick="switchTab('tasks', document.querySelector('.tab-btn'))">⬅️ العودة للصفحة الرئيسية</button>
+    </div>
   </div>
 </div>
 
@@ -903,6 +906,10 @@
     ["tasks", "people", "kpis", "admin"].forEach(id => {
       document.getElementById("tab-" + id).classList.toggle("hidden", id !== tab);
     });
+    const gateBtn = document.getElementById("btn-admin-gate");
+    if (gateBtn) {
+      gateBtn.textContent = tab === "admin" ? "⬅️ العودة للوحة المتابعة" : "🔐 إدارة المهام (إضافة / تعديل)";
+    }
   };
 
   window.renderTasks = renderTasks;
@@ -1064,6 +1071,11 @@
 
   // PIN Gate & Admin Panel
   window.openAdminGate = function() {
+    const isAdminVisible = !document.getElementById("tab-admin").classList.contains("hidden");
+    if (isAdminVisible) {
+      switchTab("tasks", document.querySelector(".tab-btn"));
+      return;
+    }
     if (adminUnlocked) {
       switchTab("admin", null);
       renderAdminList();
