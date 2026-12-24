@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
@@ -278,7 +278,7 @@
   <div class="header-badges">
     <span class="h-badge">📅 موعد المعرض: 30 يناير – 1 فبراير 2027م</span>
     <span class="h-badge">📍 قاعة هود باعباد – جامعة حضرموت – المكلا</span>
-    <span class="h-badge">📋 المحاضر المدرجة: المحضر الثاني + المحضر الثالث</span>
+    <span class="h-badge">📋 <span id="hdr-meetings">المحاضر المدرجة: المحضر 2، المحضر 3</span></span>
   </div>
 </header>
 
@@ -460,6 +460,11 @@
     { id: "m3-10", meeting: 3, meetingLabel: "المحضر 3", meetingDate: "2026-12-23", num: "10", title: "إعداد الموازنة العامة للمعرض ومتابعة الموازنات الخاصة", assignee: "وجدي باحارثة", deadline: "2026-12-31", deadlineText: "31/12/2026 (الخميس)", docNote: "" }
   ];
 
+  /* KOBO_TASKS_START */
+  const KOBO_TASKS = [{"id":"kobo-941480306-1","meeting":8,"meetingLabel":"المحضر 8","meetingDate":"2026-12-24","num":"1","title":"تجريب","assignee":"م. عماد بامؤمن","deadline":"2026-12-24","deadlineText":"24/12/2026","docNote":""}];
+  /* KOBO_TASKS_END */
+  INITIAL_TASKS.push(...KOBO_TASKS);
+
   const STORAGE_KEY = "avcdp_exhibition_tasks_state_v1";
   let savedState = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
 
@@ -533,6 +538,27 @@
       opt.textContent = n;
       sel.appendChild(opt);
     });
+
+    const mSel = document.getElementById("f-meeting");
+    mSel.innerHTML = '<option value="all">كل المحاضر</option>';
+    const meetings = [];
+    const seen = new Set();
+    INITIAL_TASKS.forEach(t => {
+      if (!seen.has(t.meeting)) {
+        seen.add(t.meeting);
+        meetings.push({ num: t.meeting, label: t.meetingLabel, date: t.meetingDate });
+      }
+    });
+    meetings.sort((a, b) => a.num - b.num).forEach(m => {
+      const opt = document.createElement("option");
+      opt.value = String(m.num);
+      opt.textContent = `${m.label} (${m.date})`;
+      mSel.appendChild(opt);
+    });
+    const hdr = document.getElementById("hdr-meetings");
+    if (hdr) {
+      hdr.textContent = "المحاضر المدرجة: " + meetings.map(m => m.label).join("، ");
+    }
   }
 
   function updateKPIs() {
