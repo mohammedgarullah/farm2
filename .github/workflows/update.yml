@@ -21,12 +21,14 @@ jobs:
       - name: Fetch Kobo data and rebuild index.html
         env:
           KOBO_TOKEN: ${{ secrets.KOBO_TOKEN }}
-        run: python3 portal_updater.py
+        run: |
+          python3 portal_updater.py
+          python3 sync_exhibition.py
       - name: Commit and push if changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add index.html
+          git add index.html exhibition.html
           if ! git diff --staged --quiet; then
             git commit -m "Auto-update portal from KoboToolbox"
             git push
