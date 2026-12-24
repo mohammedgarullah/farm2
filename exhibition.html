@@ -288,7 +288,10 @@
       <strong>🟢 جاري الاتصال بقاعدة البيانات السحابية (Firestore)...</strong>
       سيتم حفظ ومزامنة حالة (تم / غير جاهزة) والملاحظات لحظياً لجميع من يفتح الرابط.
     </div>
-    <button class="btn-outline" onclick="exportCSV()">⬇️ تصدير التقرير (CSV)</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn-outline" id="btn-kobo-sync" onclick="syncFromKobo(true)">🔄 تحديث من كوبو</button>
+      <button class="btn-outline" onclick="exportCSV()">⬇️ تصدير التقرير (CSV)</button>
+    </div>
   </div>
 
   <!-- KPI Summary -->
@@ -531,6 +534,8 @@
 
   function populatePeopleFilter() {
     const sel = document.getElementById("f-person");
+    const prevPerson = sel.value;
+    sel.innerHTML = '<option value="all">كل المكلفين بالتنفيذ</option>';
     const names = [...new Set(INITIAL_TASKS.map(t => t.assignee))];
     names.forEach(n => {
       const opt = document.createElement("option");
@@ -538,8 +543,10 @@
       opt.textContent = n;
       sel.appendChild(opt);
     });
+    if ([...sel.options].some(o => o.value === prevPerson)) sel.value = prevPerson;
 
     const mSel = document.getElementById("f-meeting");
+    const prevMeeting = mSel.value;
     mSel.innerHTML = '<option value="all">كل المحاضر</option>';
     const meetings = [];
     const seen = new Set();
@@ -555,6 +562,7 @@
       opt.textContent = `${m.label} (${m.date})`;
       mSel.appendChild(opt);
     });
+    if ([...mSel.options].some(o => o.value === prevMeeting)) mSel.value = prevMeeting;
     const hdr = document.getElementById("hdr-meetings");
     if (hdr) {
       hdr.textContent = "المحاضر المدرجة: " + meetings.map(m => m.label).join("، ");
@@ -743,8 +751,46 @@
     }
   });
 
+  const KOBO_PROXY_URL = "https://kobo-exhibition-proxy.mjarullh-land.workers.dev";
+
+  window.syncFromKobo = async function(manual = false) {
+    const btn = document.getElementById("btn-kobo-sync");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "⏳ جاري السحب من كوبو...";
+    }
+    try {
+      const res = await fetch(KOBO_PROXY_URL, { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const payload = await res.json();
+      const incoming = payload.tasks || [];
+      let added = 0;
+      const existingIds = new Set(INITIAL_TASKS.map(t => t.id));
+      for (const task of incoming) {
+        if (!existingIds.has(task.id)) {
+          INITIAL_TASKS.push(task);
+          existingIds.add(task.id);
+          added++;
+        }
+      }
+      populatePeopleFilter();
+      renderAll();
+      if (btn) {
+        btn.textContent = added > 0 ? `✅ تم سحب ${added} مهمة جديدة` : "✅ محدث من كوبو";
+        setTimeout(() => { btn.textContent = "🔄 تحديث من كوبو"; }, 3000);
+      }
+    } catch (err) {
+      console.error("Kobo sync error:", err);
+      if (manual) alert("تعذر السحب من كوبو: " + err.message);
+      if (btn) btn.textContent = "🔄 تحديث من كوبو";
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  };
+
   populatePeopleFilter();
   renderAll();
+  syncFromKobo(false);
 </script>
 </body>
 </html>
