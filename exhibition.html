@@ -426,6 +426,7 @@
   <!-- Navigation Tabs -->
   <div class="tabs">
     <button class="tab-btn active" onclick="switchTab('tasks', this)">📋 جدول متابعة المهام</button>
+    <button class="tab-btn" onclick="switchTab('late', this)">🚨 المتأخرة والمُرحّلة (<span id="late-tab-count">0</span>)</button>
     <button class="tab-btn" onclick="switchTab('people', this)">👥 المتابعة حسب المكلف</button>
     <button class="tab-btn" onclick="switchTab('kpis', this)">🎯 مؤشرات الأداء ومراحل العمل</button>
   </div>
@@ -451,6 +452,7 @@
         <option value="pending">غير جاهزة فقط</option>
         <option value="done">تم (المنجزة فقط)</option>
         <option value="late">المتأخرة فقط</option>
+        <option value="carried">المُرحّلة من محاضر سابقة</option>
       </select>
       <input type="text" id="f-search" placeholder="🔍 ابحث في نص المهمة أو المكلف..." oninput="renderTasks()" />
     </div>
@@ -473,6 +475,15 @@
       </table>
     </div>
     <div class="mobile-cards" id="tasks-cards"></div>
+  </div>
+
+  <!-- TAB: Late & Carried Over -->
+  <div id="tab-late" class="section-card hidden">
+    <div class="section-title">
+      <span>🚨 المهام المتأخرة والمُرحّلة من اجتماعات سابقة</span>
+      <span style="font-size:.82rem; color:var(--muted); font-weight:600;">تُعرض مرة واحدة بدون تكرار حتى يتم إنجازها</span>
+    </div>
+    <div id="late-cards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;"></div>
   </div>
 
   <!-- TAB 2: By Assignee -->
@@ -591,6 +602,12 @@
       <div class="form-field" style="margin-bottom:12px;">
         <label>ملاحظات (اختياري)</label>
         <input type="text" id="adm-note" placeholder="أي ملاحظة إضافية..." />
+      </div>
+      <div style="margin-bottom:12px;">
+        <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:.9rem;font-weight:700;">
+          <input type="checkbox" id="adm-carried" style="width:18px;height:18px;" />
+          🔄 وسم كمهمة مُرحّلة (لم تُنجز من اجتماع سابق)
+        </label>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn-primary" id="adm-save-btn" onclick="saveAdminTask()">💾 حفظ وترحيل للوحة</button>
@@ -917,6 +934,15 @@
     }
   }
 
+  function getMaxMeeting() {
+    return Math.max(0, ...getActiveTasks().map(t => Number(t.meeting) || 0));
+  }
+
+  function isCarried(task) {
+    if (isDone(task.id)) return false;
+    return Boolean(task.carriedOver) || (task.meeting < getMaxMeeting());
+  }
+
   function updateKPIs() {
     const total = getActiveTasks().length;
     const doneCount = getActiveTasks().filter(t => isDone(t.id)).length;
@@ -944,6 +970,7 @@
       if (fs === "done" && !isDone(t.id)) return false;
       if (fs === "pending" && isDone(t.id)) return false;
       if (fs === "late" && !isLate(t)) return false;
+      if (fs === "carried" && !isCarried(t)) return false;
       if (q && !(t.title + " " + t.assignee).toLowerCase().includes(q)) return false;
       return true;
     });
@@ -1052,7 +1079,7 @@
   window.switchTab = function(tab, btn) {
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
     if (btn) btn.classList.add("active");
-    ["tasks", "people", "kpis", "admin"].forEach(id => {
+    ["tasks", "late", "people", "kpis", "admin"].forEach(id => {
       document.getElementById("tab-" + id).classList.toggle("hidden", id !== tab);
     });
     const gateBtn = document.getElementById("btn-admin-gate");
@@ -1173,10 +1200,47 @@
     }
   }
 
+  function renderLateTab() {
+    const items = getActiveTasks().filter(t => !isDone(t.id) && (isLate(t) || isCarried(t)));
+    const cnt = document.getElementById("late-tab-count");
+    if (cnt) cnt.textContent = items.length;
+    const box = document.getElementById("late-cards");
+    if (!box) return;
+    box.innerHTML = items.map(t => {
+      const mBadge = t.meeting === 2 ? "b-m2" : "b-m3";
+      const noteVal = getNote(t.id, t.docNote).replace(/"/g, "&quot;");
+      return `
+        <div class="task-card" style="border-color:#fda4af;background:#fff1f2;">
+          <div class="tc-top">
+            <div class="tc-badges">
+              <span class="badge ${mBadge}">${t.meetingLabel}</span>
+              <span class="tc-num">م ${t.num}</span>
+              ${isCarried(t) ? '<span class="badge b-late">🔄 مُرحّلة</span>' : ''}
+            </div>
+            ${getDeadlineBadge(t)}
+          </div>
+          <div class="tc-title">${t.title}</div>
+          <div class="tc-meta" style="background:rgba(255,255,255,.75);">
+            <div>👤 <strong>المكلف:</strong> ${t.assignee}</div>
+            <div>📅 <strong>الموعد:</strong> ${t.deadlineText}</div>
+          </div>
+          <div class="tc-actions">
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button class="status-btn pending" style="flex:1;" onclick="toggleTask('${t.id}')">⏳ غير جاهزة — اضغط للتأكيد</button>
+              ${findMemberPhone(t.assignee) ? `<button class="btn-wa" style="padding:10px 12px;" onclick="openTaskWhatsApp('${t.id}')">💬 تذكير</button>` : ''}
+            </div>
+            <input class="note-input" type="text" value="${noteVal}" placeholder="أضف ملاحظة..." onchange="updateNote('${t.id}', this.value)" />
+          </div>
+        </div>
+      `;
+    }).join("") || '<div style="grid-column:1/-1;text-align:center;color:var(--ok-tx);padding:24px;font-weight:700;">🎉 ممتاز! لا توجد مهام متأخرة أو مُرحّلة حالياً.</div>';
+  }
+
   function renderAll() {
     updateKPIs();
     renderCharts();
     renderTasks();
+    renderLateTab();
     renderPeople();
     if (adminUnlocked) renderAdminList();
   }
@@ -1272,6 +1336,7 @@
     document.getElementById("adm-title").value = "";
     document.getElementById("adm-note").value = "";
     document.getElementById("adm-num").value = "1";
+    document.getElementById("adm-carried").checked = false;
     document.getElementById("admin-form-title").textContent = "➕ إضافة مهمة جديدة";
     document.getElementById("adm-save-btn").textContent = "💾 حفظ وترحيل للوحة";
     document.getElementById("adm-cancel-btn").classList.add("hidden");
@@ -1309,6 +1374,7 @@
     }
 
     const docNote = document.getElementById("adm-note").value.trim();
+    const carriedOver = document.getElementById("adm-carried").checked;
     const taskId = existingId || ("task-" + Date.now());
     const btn = document.getElementById("adm-save-btn");
     btn.disabled = true;
@@ -1325,6 +1391,7 @@
         deadline,
         deadlineText,
         docNote,
+        carriedOver,
         deleted: false,
         updatedAt: serverTimestamp()
       });
@@ -1355,6 +1422,7 @@
     document.getElementById("adm-num").value = t.num || "1";
     document.getElementById("adm-title").value = t.title || "";
     document.getElementById("adm-note").value = t.docNote || "";
+    document.getElementById("adm-carried").checked = Boolean(t.carriedOver);
 
     const aEl = document.getElementById("adm-assignee-sel");
     if ([...aEl.options].some(o => o.value === t.assignee)) {
