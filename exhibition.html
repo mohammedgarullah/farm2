@@ -322,6 +322,19 @@
       padding: 6px 12px; border-radius: 8px; font-family: inherit;
       font-size: .82rem; font-weight: 700; cursor: pointer;
     }
+    .btn-wa {
+      background: #dcfce7; color: #166534; border: 1px solid #86efac;
+      padding: 5px 10px; border-radius: 8px; font-family: inherit;
+      font-size: .78rem; font-weight: 700; cursor: pointer;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .btn-wa:hover { background: #bbf7d0; }
+    .btn-call {
+      background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd;
+      padding: 5px 9px; border-radius: 8px; font-family: inherit;
+      font-size: .78rem; font-weight: 700; text-decoration: none;
+      display: inline-flex; align-items: center;
+    }
     .admin-form {
       background: #f8fafc; border: 1px solid var(--border);
       border-radius: 14px; padding: 16px; margin-bottom: 20px;
@@ -585,6 +598,32 @@
     </div>
 
     <div class="section-title">
+      <span>👥 إدارة المكلفين وأرقام الجوال</span>
+    </div>
+    <div class="admin-form">
+      <input type="hidden" id="tm-id" value="" />
+      <div class="admin-grid">
+        <div class="form-field">
+          <label>اسم المكلف</label>
+          <input type="text" id="tm-name" placeholder="مثال: زين باحميد" />
+        </div>
+        <div class="form-field">
+          <label>رقم الجوال (واتساب / اتصال)</label>
+          <input type="tel" inputmode="numeric" id="tm-phone" placeholder="مثال: 773449588" />
+        </div>
+        <div class="form-field">
+          <label>الصفة الوظيفية (اختياري)</label>
+          <input type="text" id="tm-role" placeholder="مثال: ضابط المتابعة والتقييم" />
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn-primary" id="tm-save-btn" onclick="saveTeamMember()">💾 حفظ المكلف</button>
+        <button class="btn-outline hidden" id="tm-cancel-btn" onclick="resetTeamForm()">إلغاء</button>
+      </div>
+    </div>
+    <div class="admin-list" id="admin-team-list" style="margin-bottom:22px;"></div>
+
+    <div class="section-title">
       <span>📋 تعديل أو حذف المهام الحالية</span>
     </div>
     <div class="admin-list" id="admin-tasks-list"></div>
@@ -660,9 +699,106 @@
   const KOBO_TASKS = [];
   /* KOBO_TASKS_END */
   const CUSTOM_COL = "exhibition_custom_tasks";
+  const TEAM_COL = "exhibition_team";
   const ADMIN_PIN = "4499";
   let adminUnlocked = false;
   let customTasksMap = {};
+  let customTeamMap = {};
+
+  const INITIAL_TEAM = [
+    { id: "tm-mohammed", name: "محمد جار الله", phone: "773449588", role: "ضابط المتابعة والتقييم" },
+    { id: "tm-emad", name: "م. عماد بامؤمن", phone: "773640118", role: "مدير المشروع" },
+    { id: "tm-saleh", name: "صالح باقلاقل", phone: "730227675", role: "مدير العلاقات العامة" },
+    { id: "tm-mutee", name: "مطيع باحارثة", phone: "773106996", role: "مسؤول إعلامي" },
+    { id: "tm-zain", name: "زين باحميد", phone: "735464093", role: "فريق المشروع" },
+    { id: "tm-mahmoud", name: "محمود بن حمده", phone: "774596639", role: "مختص لوجستي" },
+    { id: "tm-musab", name: "مصعب حميدة", phone: "771207135", role: "مساعد ضابط المشروع" },
+    { id: "tm-mousa", name: "م. موسى العيدروس", phone: "777163795", role: "ضابط المشروع" },
+    { id: "tm-wajdi", name: "وجدي بامؤمن", phone: "771953356", role: "الضابط المالي" }
+  ];
+
+  function getActiveTeam() {
+    const merged = new Map();
+    for (const m of INITIAL_TEAM) merged.set(m.id, { ...m });
+    for (const [id, cm] of Object.entries(customTeamMap)) {
+      if (cm.deleted) merged.delete(id);
+      else merged.set(id, { ...cm, id });
+    }
+    return [...merged.values()];
+  }
+
+  function normalizeAr(s) {
+    return String(s || "")
+      .replace(/م\.\s*/g, "")
+      .replace(/[أإآ]/g, "ا")
+      .replace(/ة/g, "ه")
+      .replace(/حيمديه/g, "حميده")
+      .replace(/مومن/g, "بامومن")
+      .trim()
+      .toLowerCase();
+  }
+
+  function findMemberPhone(assigneeName) {
+    const target = normalizeAr(assigneeName);
+    const team = getActiveTeam();
+    for (const m of team) {
+      const mNorm = normalizeAr(m.name);
+      if (m.phone && (target === mNorm || target.includes(mNorm) || mNorm.includes(target))) {
+        return m.phone;
+      }
+      const firstWord = mNorm.split(/\s+/)[0];
+      if (m.phone && firstWord.length >= 3 && target === firstWord) return m.phone;
+    }
+    return "";
+  }
+
+  function formatWaPhone(phone) {
+    const digits = String(phone || "").replace(/\D/g, "");
+    if (!digits) return "";
+    if (digits.startsWith("967")) return digits;
+    if (digits.length === 9 && digits.startsWith("7")) return "967" + digits;
+    return digits;
+  }
+
+  window.openTaskWhatsApp = function(taskId) {
+    const t = getActiveTasks().find(x => x.id === taskId);
+    if (!t) return;
+    const phone = formatWaPhone(findMemberPhone(t.assignee));
+    if (!phone) {
+      alert("لا يوجد رقم مسجل لهذا المكلف. يمكنك إضافته من شاشة إدارة المهام.");
+      return;
+    }
+    const link = `https://avcdp-portal.web.app/exhibition.html?person=${encodeURIComponent(t.assignee)}`;
+    const msg = `السلام عليكم أ. ${t.assignee}\nتذكير بمتابعة مهمة من (${t.meetingLabel}):\n📌 *${t.title}*\n📅 الموعد النهائي: ${t.deadlineText}\n🔗 رابط المتابعة:\n${link}`;
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, "_blank");
+  };
+
+  window.openPersonWhatsApp = function(e, name) {
+    e.stopPropagation();
+    const phone = formatWaPhone(findMemberPhone(name));
+    if (!phone) {
+      alert("لا يوجد رقم مسجل لـ: " + name);
+      return;
+    }
+    const pending = getActiveTasks().filter(t => t.assignee === name && !isDone(t.id));
+    const link = `https://avcdp-portal.web.app/exhibition.html?person=${encodeURIComponent(name)}`;
+    let msg = `السلام عليكم أ. ${name}\nملخص مهامك المتبقية للمعرض التسويقي (${pending.length}):\n`;
+    if (pending.length === 0) {
+      msg = `السلام عليكم أ. ${name}\nشكراً لك، جميع مهامك الحالية في لوحة المعرض التسويقي منجزة ✓\n${link}`;
+    } else {
+      pending.forEach((t, i) => {
+        msg += `\n${i + 1}. ${t.title} (${t.meetingLabel} - الموعد: ${t.deadlineText})`;
+      });
+      msg += `\n\n🔗 رابط مهامك:\n${link}`;
+    }
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, "_blank");
+  };
+
+  window.copyPersonLink = function(e, name) {
+    e.stopPropagation();
+    const link = `https://avcdp-portal.web.app/exhibition.html?person=${encodeURIComponent(name)}`;
+    navigator.clipboard?.writeText(link).then(() => alert("✅ تم نسخ رابط مهام " + name)).catch(() => prompt("انسخ الرابط:", link));
+  };
 
   function getActiveTasks() {
     const merged = new Map();
@@ -825,9 +961,12 @@
           <td style="white-space:nowrap">${t.deadlineText}</td>
           <td>${getDeadlineBadge(t)}</td>
           <td>
-            <button class="status-btn ${done ? 'done' : 'pending'}" onclick="toggleTask('${t.id}')">
-              ${done ? '✓ تم' : '⏳ غير جاهزة'}
-            </button>
+            <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+              <button class="status-btn ${done ? 'done' : 'pending'}" onclick="toggleTask('${t.id}')">
+                ${done ? '✓ تم' : '⏳ غير جاهزة'}
+              </button>
+              ${!done && findMemberPhone(t.assignee) ? `<button class="btn-wa" title="تذكير واتساب" onclick="openTaskWhatsApp('${t.id}')">💬 تذكير</button>` : ''}
+            </div>
           </td>
           <td>
             <input class="note-input" type="text" value="${noteVal}" placeholder="أضف ملاحظة..." onchange="updateNote('${t.id}', this.value)" />
@@ -857,9 +996,12 @@
               <div>📅 <strong>الموعد:</strong> ${t.deadlineText}</div>
             </div>
             <div class="tc-actions">
-              <button class="status-btn ${done ? 'done' : 'pending'}" onclick="toggleTask('${t.id}')">
-                ${done ? '✓ تم الإنجاز' : '⏳ غير جاهزة — اضغط للتأكيد'}
-              </button>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <button class="status-btn ${done ? 'done' : 'pending'}" style="flex:1;" onclick="toggleTask('${t.id}')">
+                  ${done ? '✓ تم الإنجاز' : '⏳ غير جاهزة — اضغط للتأكيد'}
+                </button>
+                ${!done && findMemberPhone(t.assignee) ? `<button class="btn-wa" style="padding:10px 12px;" onclick="openTaskWhatsApp('${t.id}')">💬 تذكير</button><a class="btn-call" style="padding:10px 11px;" href="tel:+${formatWaPhone(findMemberPhone(t.assignee))}">📞</a>` : ''}
+              </div>
               <input class="note-input" type="text" value="${noteVal}" placeholder="أضف ملاحظة..." onchange="updateNote('${t.id}', this.value)" />
             </div>
           </div>
@@ -879,8 +1021,10 @@
     const grid = document.getElementById("people-grid");
     grid.innerHTML = Object.entries(map).map(([name, st]) => {
       const pct = Math.round((st.done / st.total) * 100);
+      const phone = formatWaPhone(findMemberPhone(name));
+      const safeName = name.replace(/'/g, "\\'");
       return `
-        <div class="person-card" onclick="filterByPerson('${name.replace(/'/g, "\\'")}')">
+        <div class="person-card" onclick="filterByPerson('${safeName}')">
           <h3>${name}</h3>
           <div class="person-stats">
             <span>المهام: <strong>${st.total}</strong></span>
@@ -888,6 +1032,10 @@
             <span>المتبقية: <strong style="color:var(--amber)">${st.total - st.done}</strong></span>
           </div>
           <div class="progress-wrap"><div class="progress-fill" style="width:${pct}%"></div></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
+            ${phone ? `<button class="btn-wa" onclick="openPersonWhatsApp(event, '${safeName}')">💬 إرسال ملخص واتساب</button><a class="btn-call" href="tel:+${phone}" onclick="event.stopPropagation()">📞 اتصال</a>` : ''}
+            <button class="btn-edit" onclick="copyPersonLink(event, '${safeName}')">🔗 نسخ رابطه</button>
+          </div>
         </div>
       `;
     }).join("");
@@ -1270,9 +1418,138 @@
         </div>
       </div>
     `).join("") || '<div style="color:var(--muted);text-align:center;padding:16px;">لا توجد مهام.</div>';
+    renderTeamAdminList();
   }
 
+  // Team Management CRUD
+  function refreshAdminAssigneeDropdown() {
+    const sel = document.getElementById("adm-assignee-sel");
+    if (!sel) return;
+    const prev = sel.value;
+    sel.innerHTML = "";
+    getActiveTeam().forEach(m => {
+      const opt = document.createElement("option");
+      opt.value = m.name;
+      opt.textContent = m.name + (m.phone ? ` (${m.phone})` : "");
+      sel.appendChild(opt);
+    });
+    const customOpt = document.createElement("option");
+    customOpt.value = "custom";
+    customOpt.textContent = "اسم آخر / فريق مشترك...";
+    sel.appendChild(customOpt);
+    if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+  }
+
+  window.resetTeamForm = function() {
+    document.getElementById("tm-id").value = "";
+    document.getElementById("tm-name").value = "";
+    document.getElementById("tm-phone").value = "";
+    document.getElementById("tm-role").value = "";
+    document.getElementById("tm-save-btn").textContent = "💾 حفظ المكلف";
+    document.getElementById("tm-cancel-btn").classList.add("hidden");
+  };
+
+  window.saveTeamMember = async function() {
+    const existingId = document.getElementById("tm-id").value.trim();
+    const name = document.getElementById("tm-name").value.trim();
+    const phone = document.getElementById("tm-phone").value.trim();
+    const role = document.getElementById("tm-role").value.trim();
+    if (!name) { alert("يرجى كتابة اسم المكلف"); return; }
+
+    const memberId = existingId || ("tm-" + Date.now());
+    const btn = document.getElementById("tm-save-btn");
+    btn.disabled = true;
+    btn.textContent = "⏳ جاري الحفظ...";
+    try {
+      await setDoc(doc(db, TEAM_COL, memberId), {
+        name,
+        phone,
+        role,
+        deleted: false,
+        updatedAt: serverTimestamp()
+      });
+      resetTeamForm();
+      alert("✅ تم حفظ بيانات المكلف بنجاح!");
+    } catch (err) {
+      alert("تعذر الحفظ: " + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = document.getElementById("tm-id").value ? "💾 حفظ التعديل" : "💾 حفظ المكلف";
+    }
+  };
+
+  window.editTeamMember = function(id) {
+    const m = getActiveTeam().find(x => x.id === id);
+    if (!m) return;
+    document.getElementById("tm-id").value = m.id;
+    document.getElementById("tm-name").value = m.name || "";
+    document.getElementById("tm-phone").value = m.phone || "";
+    document.getElementById("tm-role").value = m.role || "";
+    document.getElementById("tm-save-btn").textContent = "💾 حفظ التعديل";
+    document.getElementById("tm-cancel-btn").classList.remove("hidden");
+  };
+
+  window.deleteTeamMember = async function(id) {
+    if (!confirm("هل تريد حذف هذا المكلف من القائمة؟")) return;
+    const m = getActiveTeam().find(x => x.id === id);
+    if (!m) return;
+    try {
+      await setDoc(doc(db, TEAM_COL, id), {
+        name: m.name,
+        phone: m.phone || "",
+        role: m.role || "",
+        deleted: true,
+        updatedAt: serverTimestamp()
+      });
+    } catch (err) {
+      alert("تعذر الحذف: " + err.message);
+    }
+  };
+
+  function renderTeamAdminList() {
+    const box = document.getElementById("admin-team-list");
+    if (!box) return;
+    const team = getActiveTeam();
+    box.innerHTML = team.map(m => `
+      <div class="admin-item">
+        <div>
+          <div style="font-weight:700;font-size:.92rem;">👤 ${m.name} ${m.role ? `<span style="color:var(--muted);font-weight:600;font-size:.8rem;">(${m.role})</span>` : ''}</div>
+          <div style="font-size:.82rem;color:var(--muted);">📱 ${m.phone || 'بدون رقم'}</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn-edit" onclick="editTeamMember('${m.id}')">✏️ تعديل</button>
+          <button class="btn-danger" onclick="deleteTeamMember('${m.id}')">🗑️ حذف</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  onSnapshot(collection(db, TEAM_COL), (snapshot) => {
+    customTeamMap = {};
+    snapshot.forEach((docSnap) => {
+      customTeamMap[docSnap.id] = docSnap.data();
+    });
+    refreshAdminAssigneeDropdown();
+    renderAll();
+  });
+
+  // Apply URL ?person=... filter if present
+  function applyUrlPersonFilter() {
+    const params = new URLSearchParams(window.location.search);
+    const p = params.get("person");
+    if (!p) return;
+    const sel = document.getElementById("f-person");
+    const match = [...sel.options].find(o => o.value === p || o.value.includes(p));
+    if (match) {
+      sel.value = match.value;
+    } else {
+      document.getElementById("f-search").value = p;
+    }
+  }
+
+  refreshAdminAssigneeDropdown();
   populatePeopleFilter();
+  applyUrlPersonFilter();
   renderAll();
 </script>
 </body>
