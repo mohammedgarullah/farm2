@@ -5,25 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>لوحة متابعة مهام المعرض التسويقي الزراعي — AVCDP</title>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <style>
     :root {
-      --bg: #f4f7f9;
+      --bg: #f5f3ff;
       --card: #ffffff;
-      --text: #1e293b;
+      --text: #1e1b4b;
       --muted: #64748b;
-      --border: #e2e8f0;
-      --primary: #0f766e;
-      --primary-light: #ccfbf1;
-      --amber: #b45309;
+      --border: #e0e7ff;
+      --primary: #4f46e5;
+      --primary-light: #e0e7ff;
+      --amber: #d97706;
       --amber-light: #fef3c7;
-      --ok-bg: #dcfce7;
-      --ok-tx: #166534;
-      --no-bg: #fee2e2;
-      --no-tx: #991b1b;
+      --ok-bg: #d1fae5;
+      --ok-tx: #065f46;
+      --no-bg: #ffe4e6;
+      --no-tx: #be123c;
       --warn-bg: #ffedd5;
-      --warn-tx: #9a3412;
-      --info-bg: #e0f2fe;
-      --info-tx: #075985;
+      --warn-tx: #c2410c;
+      --info-bg: #ede9fe;
+      --info-tx: #5b21b6;
     }
     * { box-sizing: border-box; }
     body {
@@ -34,11 +35,11 @@
       line-height: 1.6;
     }
     header {
-      background: linear-gradient(135deg, #0f172a, #134e4a);
+      background: linear-gradient(135deg, #1e1b4b, #4338ca, #7c3aed);
       color: #fff;
       padding: 22px 16px;
       text-align: center;
-      box-shadow: 0 4px 16px rgba(0,0,0,.14);
+      box-shadow: 0 6px 20px rgba(67,56,202,.22);
     }
     header h1 { margin: 0 0 6px; font-size: 1.45rem; font-weight: 800; }
     header p { margin: 0; color: #cbd5e1; font-size: .92rem; }
@@ -84,9 +85,25 @@
       background: #e2e8f0; border-radius: 999px; height: 10px; overflow: hidden; margin-top: 6px;
     }
     .progress-fill {
-      background: linear-gradient(90deg, #0f766e, #10b981);
+      background: linear-gradient(90deg, #4f46e5, #8b5cf6);
       height: 100%; border-radius: 999px; transition: width .3s ease;
     }
+
+    /* Charts Grid */
+    .charts-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px; margin-bottom: 20px;
+    }
+    .chart-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px 18px;
+      box-shadow: 0 2px 10px rgba(79,70,229,.05);
+    }
+    .chart-card h3 {
+      margin: 0 0 12px; font-size: .98rem; font-weight: 800; color: var(--text);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .chart-box { position: relative; height: 240px; width: 100%; }
 
     /* Tabs */
     .tabs {
@@ -320,6 +337,18 @@
       <span class="kpi-label">نسبة الإنجاز الكلية</span>
       <span class="kpi-val" id="kpi-pct">0%</span>
       <div class="progress-wrap"><div class="progress-fill" id="kpi-bar" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="charts-grid">
+    <div class="chart-card">
+      <h3>🍩 توزيع حالة المهام الكلية</h3>
+      <div class="chart-box"><canvas id="chart-status"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>📊 المهام المنجزة والمتبقية حسب الاجتماع</h3>
+      <div class="chart-box"><canvas id="chart-meetings"></canvas></div>
     </div>
   </div>
 
@@ -718,8 +747,100 @@
     a.click();
   };
 
+  let statusChart = null;
+  let meetingsChart = null;
+
+  function renderCharts() {
+    if (typeof Chart === "undefined") return;
+    Chart.defaults.font.family = "'Cairo', sans-serif";
+
+    const doneCount = INITIAL_TASKS.filter(t => isDone(t.id)).length;
+    const lateCount = INITIAL_TASKS.filter(t => isLate(t)).length;
+    const pendingOnTime = INITIAL_TASKS.length - doneCount - lateCount;
+
+    const statusCtx = document.getElementById("chart-status")?.getContext("2d");
+    if (statusCtx) {
+      if (statusChart) statusChart.destroy();
+      statusChart = new Chart(statusCtx, {
+        type: "doughnut",
+        data: {
+          labels: ["تم الإنجاز", "قيد التنفيذ", "متأخرة عن الموعد"],
+          datasets: [{
+            data: [doneCount, pendingOnTime, lateCount],
+            backgroundColor: ["#10b981", "#f59e0b", "#f43f5e"],
+            borderColor: "#ffffff",
+            borderWidth: 3,
+            hoverOffset: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "62%",
+          plugins: {
+            legend: {
+              position: "bottom",
+              labels: { usePointStyle: true, padding: 14, font: { size: 12, weight: "700" } }
+            }
+          }
+        }
+      });
+    }
+
+    const meetingMap = new Map();
+    INITIAL_TASKS.forEach(t => {
+      if (!meetingMap.has(t.meeting)) {
+        meetingMap.set(t.meeting, { num: t.meeting, label: t.meetingLabel, done: 0, pending: 0 });
+      }
+      const m = meetingMap.get(t.meeting);
+      if (isDone(t.id)) m.done++;
+      else m.pending++;
+    });
+    const sortedMeetings = [...meetingMap.values()].sort((a, b) => a.num - b.num);
+
+    const meetCtx = document.getElementById("chart-meetings")?.getContext("2d");
+    if (meetCtx) {
+      if (meetingsChart) meetingsChart.destroy();
+      meetingsChart = new Chart(meetCtx, {
+        type: "bar",
+        data: {
+          labels: sortedMeetings.map(m => m.label),
+          datasets: [
+            {
+              label: "تم الإنجاز",
+              data: sortedMeetings.map(m => m.done),
+              backgroundColor: "#10b981",
+              borderRadius: 6
+            },
+            {
+              label: "غير جاهزة",
+              data: sortedMeetings.map(m => m.pending),
+              backgroundColor: "#6366f1",
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { stacked: true, grid: { display: false } },
+            y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1 } }
+          },
+          plugins: {
+            legend: {
+              position: "bottom",
+              labels: { usePointStyle: true, padding: 14, font: { size: 12, weight: "700" } }
+            }
+          }
+        }
+      });
+    }
+  }
+
   function renderAll() {
     updateKPIs();
+    renderCharts();
     renderTasks();
     renderPeople();
   }
