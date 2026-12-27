@@ -356,33 +356,95 @@
       gap: 10px; flex-wrap: wrap;
     }
 
-    /* Roadmap Top Bar & Tab */
-    .roadmap-bar {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 12px 14px; margin-bottom: 18px;
-      box-shadow: 0 2px 10px rgba(79,70,229,.05);
+    /* Sticky Visual Road Sidebar & Layout */
+    .dashboard-layout {
+      display: flex; align-items: flex-start; gap: 18px;
     }
-    .roadmap-bar-head {
-      display: flex; justify-content: space-between; align-items: center;
-      margin-bottom: 10px; font-size: .88rem; font-weight: 800; flex-wrap: wrap; gap: 6px;
+    .dashboard-main { flex: 1; min-width: 0; }
+    .roadmap-sidebar {
+      width: 268px; flex-shrink: 0;
+      position: sticky; top: 14px; z-index: 40;
+      background: linear-gradient(180deg, #1e1b4b 0%, #2e1065 100%);
+      color: #fff; border-radius: 18px; padding: 16px 14px;
+      box-shadow: 0 10px 28px rgba(30,27,75,.28);
+      border: 1px solid rgba(255,255,255,.12);
     }
-    .rm-steps {
-      display: grid; grid-template-columns: repeat(5, minmax(140px, 1fr));
-      gap: 8px; overflow-x: auto;
+    .road-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px; padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255,255,255,.14);
     }
-    .rm-step {
-      border: 1.5px solid var(--border); border-radius: 11px; padding: 9px 10px;
-      background: #f8fafc; cursor: pointer; transition: .15s; text-align: right;
-      display: flex; flex-direction: column; gap: 3px;
+    .road-header h3 { margin: 0; font-size: .95rem; font-weight: 800; color: #fff; }
+    .road-pct-pill {
+      background: rgba(16,185,129,.22); border: 1px solid #34d399; color: #6ee7b7;
+      font-size: .76rem; font-weight: 800; padding: 2px 9px; border-radius: 999px;
     }
-    .rm-step:hover { border-color: var(--primary); transform: translateY(-1px); }
-    .rm-step.done { background: #ecfdf5; border-color: #6ee7b7; }
-    .rm-step.active { background: #eef2ff; border-color: var(--primary); box-shadow: 0 2px 8px rgba(79,70,229,.12); }
-    .rm-step-num { font-size: .74rem; font-weight: 800; color: var(--muted); }
-    .rm-step.done .rm-step-num { color: var(--ok-tx); }
-    .rm-step.active .rm-step-num { color: var(--primary); }
-    .rm-step-title { font-size: .82rem; font-weight: 800; color: var(--text); line-height: 1.35; }
-    .rm-step-status { font-size: .74rem; font-weight: 700; color: var(--muted); margin-top: 2px; }
+    .road-track {
+      position: relative; padding-right: 26px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    /* Asphalt road with dashed yellow centerline */
+    .road-track::before {
+      content: ""; position: absolute; right: 7px; top: 8px; bottom: 8px;
+      width: 14px; background: #0f172a; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.15);
+    }
+    .road-track::after {
+      content: ""; position: absolute; right: 13px; top: 14px; bottom: 14px;
+      width: 0; border-right: 2px dashed #fbbf24;
+    }
+    .road-node {
+      position: relative; cursor: pointer;
+      background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12);
+      border-radius: 12px; padding: 9px 11px; transition: all .18s ease;
+    }
+    .road-node:hover { background: rgba(255,255,255,.14); transform: translateX(-2px); }
+    .road-node.done { background: rgba(16,185,129,.16); border-color: rgba(52,211,153,.45); }
+    .road-node.active {
+      background: rgba(99,102,241,.28); border-color: #fbbf24;
+      box-shadow: 0 0 14px rgba(251,191,36,.25);
+    }
+    .road-pin {
+      position: absolute; right: -27px; top: 50%; transform: translateY(-50%);
+      width: 22px; height: 22px; border-radius: 50%;
+      background: #334155; border: 2px solid #94a3b8;
+      display: flex; align-items: center; justify-content: center;
+      font-size: .72rem; z-index: 2;
+    }
+    .road-node.done .road-pin { background: #10b981; border-color: #a7f3d0; color: #fff; }
+    .road-node.active .road-pin {
+      background: #fbbf24; border-color: #fef3c7; color: #1e1b4b;
+      box-shadow: 0 0 0 4px rgba(251,191,36,.3);
+    }
+    .road-node-num { font-size: .72rem; color: #cbd5e1; font-weight: 700; }
+    .road-node-title { font-size: .83rem; font-weight: 800; color: #fff; line-height: 1.35; }
+    .road-node-meta { font-size: .72rem; color: #cbd5e1; margin-top: 2px; }
+    .road-node.active .road-node-meta { color: #fde68a; font-weight: 700; }
+    .road-node.done .road-node-meta { color: #6ee7b7; font-weight: 700; }
+
+    @media (max-width: 1024px) {
+      .dashboard-layout { flex-direction: column; gap: 12px; }
+      .roadmap-sidebar {
+        width: 100%; top: 6px; padding: 10px 12px; border-radius: 14px;
+      }
+      .road-header { margin-bottom: 8px; padding-bottom: 6px; }
+      .road-track {
+        flex-direction: row; padding-right: 0; padding-top: 18px;
+        gap: 8px; overflow-x: auto;
+      }
+      .road-track::before {
+        right: 10px; left: 10px; top: 4px; bottom: auto; width: auto; height: 10px;
+      }
+      .road-track::after {
+        right: 16px; left: 16px; top: 8px; bottom: auto; width: auto; height: 0;
+        border-right: none; border-top: 2px dashed #fbbf24;
+      }
+      .road-node { min-width: 145px; flex: 1; padding: 7px 9px; }
+      .road-pin {
+        right: 50%; top: -18px; transform: translateX(50%);
+        width: 18px; height: 18px; font-size: .65rem;
+      }
+    }
 
     .rm-phase-card {
       border: 1px solid var(--border); border-radius: 14px; padding: 16px;
@@ -430,8 +492,10 @@
     </div>
   </div>
 
-  <!-- Compact Roadmap Stepper -->
-  <div class="roadmap-bar" id="roadmap-bar"></div>
+  <!-- Dashboard Layout: Sticky Side Road + Main Content -->
+  <div class="dashboard-layout">
+    <aside class="roadmap-sidebar" id="roadmap-bar"></aside>
+    <div class="dashboard-main">
 
   <!-- KPI Summary -->
   <div class="kpi-grid">
@@ -710,6 +774,8 @@
       <button class="btn-primary" onclick="switchTab('tasks', document.querySelector('.tab-btn'))">⬅️ العودة للصفحة الرئيسية</button>
     </div>
   </div>
+    </div> <!-- /.dashboard-main -->
+  </div> <!-- /.dashboard-layout -->
 </div>
 
 <!-- PIN Modal -->
@@ -1399,19 +1465,22 @@
 
     const overallPct = totalCp ? Math.round((doneCp / totalCp) * 100) : 0;
     bar.innerHTML = `
-      <div class="roadmap-bar-head">
-        <span>🗺️ مسار المشروع (خارطة الطريق): <strong style="color:var(--primary)">${doneCp} من ${totalCp} محطة (${overallPct}%)</strong></span>
-        <button class="btn-outline" style="padding:4px 10px;font-size:.78rem;" onclick="openRoadmapTab()">عرض التفاصيل وتحديث المراحل</button>
+      <div class="road-header">
+        <h3>🛣️ خارطة الطريق</h3>
+        <span class="road-pct-pill">${doneCp}/${totalCp} (${overallPct}%)</span>
       </div>
-      <div class="rm-steps">
+      <div class="road-track">
         ${phaseStats.map((p, idx) => {
-          const cls = p.isComplete ? "done" : (idx === firstIncompleteIdx ? "active" : "");
-          const stText = p.isComplete ? "✅ مكتملة" : (idx === firstIncompleteIdx ? `🔵 جارية (${p.done}/${p.total})` : `⬜ قادمة (${p.done}/${p.total})`);
+          const isCur = idx === firstIncompleteIdx;
+          const cls = p.isComplete ? "done" : (isCur ? "active" : "");
+          const pin = p.isComplete ? "✓" : (isCur ? "📍" : p.num);
+          const stText = p.isComplete ? "✅ مكتملة" : (isCur ? `نحن هنا • ${p.done}/${p.total}` : `قادمة • ${p.done}/${p.total}`);
           return `
-            <div class="rm-step ${cls}" onclick="openRoadmapTab()">
-              <div class="rm-step-num">المرحلة ${p.num}</div>
-              <div class="rm-step-title">${p.title}</div>
-              <div class="rm-step-status">${stText}</div>
+            <div class="road-node ${cls}" onclick="openRoadmapTab()">
+              <span class="road-pin">${pin}</span>
+              <div class="road-node-num">المرحلة ${p.num}</div>
+              <div class="road-node-title">${p.title}</div>
+              <div class="road-node-meta">${stText}</div>
             </div>
           `;
         }).join("")}
