@@ -682,7 +682,7 @@
   const db = getFirestore(app);
   const TASKS_COL = "exhibition_tasks";
 
-  const TODAY = "2026-12-24";
+  const TODAY = new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10);
 
   const INITIAL_TASKS = [
     // محضر الاجتماع الثاني (16/12/2026)
@@ -710,7 +710,25 @@
     { id: "m3-7", meeting: 3, meetingLabel: "المحضر 3", meetingDate: "2026-12-23", num: "7", title: "إعداد خطة برنامج النزول الميداني في حضرموت", assignee: "م. موسى العيدروس", deadline: "next-week", deadlineText: "الأسبوع المقبل", docNote: "" },
     { id: "m3-8", meeting: 3, meetingLabel: "المحضر 3", meetingDate: "2026-12-23", num: "8", title: "تجهيز واعتماد المخطط النهائي لقاعة المعرض وتوزيع الأركان", assignee: "م. عماد بامؤمن والمهندس المختص", deadline: "next-week", deadlineText: "الأسبوع المقبل", docNote: "" },
     { id: "m3-9", meeting: 3, meetingLabel: "المحضر 3", meetingDate: "2026-12-23", num: "9", title: "نشر الإعلان الرسمي عن المعرض على الصفحة الرسمية", assignee: "مطيع باحارثة", deadline: "2026-12-31", deadlineText: "31/12/2026 (الخميس)", docNote: "" },
-    { id: "m3-10", meeting: 3, meetingLabel: "المحضر 3", meetingDate: "2026-12-23", num: "10", title: "إعداد الموازنة العامة للمعرض ومتابعة الموازنات الخاصة", assignee: "وجدي بامؤمن", deadline: "2026-12-31", deadlineText: "31/12/2026 (الخميس)", docNote: "" }
+    { id: "m3-10", meeting: 3, meetingLabel: "المحضر 3", meetingDate: "2026-12-23", num: "10", title: "إعداد الموازنة العامة للمعرض ومتابعة الموازنات الخاصة", assignee: "وجدي بامؤمن", deadline: "2026-12-31", deadlineText: "31/12/2026 (الخميس)", docNote: "" },
+
+    // محضر الاجتماع الدوري الرابع (27/12/2026)
+    { id: "m4-1", meeting: 4, meetingLabel: "المحضر 4", meetingDate: "2026-12-27", num: "1", title: "اقتراح اسم مختصر ومناسب للمعرض وعرض خطة الإعلام والاجتماع مع المدير التنفيذي", assignee: "مطيع باحارثة وزين باحميد (الفريق الإعلامي)", deadline: "2026-12-28", deadlineText: "28/12/2026", docNote: "" },
+    { id: "m4-2", meeting: 4, meetingLabel: "المحضر 4", meetingDate: "2026-12-27", num: "2", title: "إدارة وتجهيز ركن مؤسسة استجابة في المعرض", assignee: "صبري الحنشي، سالم باوزير، وعبدالرحمن القاسمي", deadline: "continuous", deadlineText: "مستمر (حتى التنفيذ)", docNote: "" },
+    { id: "m4-3", meeting: 4, meetingLabel: "المحضر 4", meetingDate: "2026-12-27", num: "3", title: "إدارة وتجهيز ركن مشروع تعزيز سلسلة القيمة الزراعية في المعرض", assignee: "م. عماد بامؤمن وعبدالرحيم باحارثة (مع مشاركة عضوتين من الفريق)", deadline: "continuous", deadlineText: "مستمر (حتى التنفيذ)", docNote: "" },
+    { id: "m4-4", meeting: 4, meetingLabel: "المحضر 4", meetingDate: "2026-12-27", num: "4", title: "إدارة وتجهيز ركن الأسر المنتجة والمجموعات النسوية في المعرض", assignee: "سامية، عزة باقلاقل، وسارة العمودي", deadline: "continuous", deadlineText: "مستمر (حتى التنفيذ)", docNote: "" },
+    { id: "m4-5", meeting: 4, meetingLabel: "المحضر 4", meetingDate: "2026-12-27", num: "5", title: "إدارة ركن التشبيك والربط التجاري في المعرض", assignee: "صالح باقلاقل", deadline: "continuous", deadlineText: "مستمر (حتى التنفيذ)", docNote: "" },
+    { id: "m4-6", meeting: 4, meetingLabel: "المحضر 4", meetingDate: "2026-12-27", num: "6", title: "إعداد خطة عمل تفصيلية لكل مسؤول ركن ومهمة حول دوره في المعرض والمهام المكلف بها", assignee: "جميع أعضاء الفريق (بمتابعة م. عماد بامؤمن)", deadline: "next-week", deadlineText: "الأسبوع الجاري", docNote: "" },
+    { id: "m4-7", meeting: 4, meetingLabel: "المحضر 4", meetingDate: "2026-12-27", num: "7", title: "عقد اجتماع عمل يومي لكافة أعضاء الفريق في قاعة الاجتماعات من الساعة 12:00 ظهراً وحتى نهاية الدوام", assignee: "جميع أعضاء الفريق", deadline: "2026-12-28", deadlineText: "بدءاً من 28/12/2026 (غداً الاثنين)", docNote: "يومي في قاعة الاجتماعات" },
+    { id: "m4-8", meeting: 4, meetingLabel: "المحضر 4", meetingDate: "2026-12-27", num: "8", title: "زيارة مكتب الشؤون الاجتماعية والعمل لمتابعة إجراءات وتصريح المعرض", assignee: "صالح باقلاقل وم. موسى العيدروس", deadline: "2026-12-28", deadlineText: "28/12/2026 (غداً الاثنين)", docNote: "" },
+    { id: "m4-9", meeting: 4, meetingLabel: "المحضر 4", meetingDate: "2026-12-27", num: "9", title: "زيارة وكيل محافظة حضرموت (باعلوي) لاستصدار مخاطبة رسمية لمكتب الشؤون الاجتماعية لتسهيل سير العمل", assignee: "صالح باقلاقل", deadline: "2026-12-28", deadlineText: "28/12/2026 (غداً الاثنين)", docNote: "" },
+    { id: "m4-10", meeting: 4, meetingLabel: "المحضر 4", meetingDate: "2026-12-27", num: "10", title: "زيارة الغرفة التجارية والصناعية للتنسيق حول المعرض ومشاركة التجار", assignee: "صالح باقلاقل", deadline: "2026-12-29", deadlineText: "29/12/2026 (الثلاثاء)", docNote: "" },
+    { id: "m4-11", meeting: 4, meetingLabel: "المحضر 4", meetingDate: "2026-12-27", num: "11", title: "ترشيح إعلاميين لتغطية المعرض وتشكيل اللجنة الإعلامية", assignee: "مطيع باحارثة وزين باحميد (الفريق الإعلامي)", deadline: "2026-12-28", deadlineText: "28/12/2026 (غداً الاثنين)", docNote: "" },
+    { id: "m4-12", meeting: 4, meetingLabel: "المحضر 4", meetingDate: "2026-12-27", num: "12", title: "تصميم شعار (Logo) خاص بالمعرض", assignee: "مطيع باحارثة وزين باحميد (الفريق الإعلامي)", deadline: "2026-12-31", deadlineText: "31/12/2026 (الخميس)", docNote: "" },
+    { id: "m4-13", meeting: 4, meetingLabel: "المحضر 4", meetingDate: "2026-12-27", num: "13", title: "عقد جلسة تنسيقية حول ترتيبات المنتدى الوطني المصاحب للمعرض", assignee: "م. عماد بامؤمن ومحمد باحارثة وموسى العيدروس", deadline: "2026-12-29", deadlineText: "29/12/2026 (الثلاثاء)", docNote: "" },
+    { id: "m4-14", meeting: 4, meetingLabel: "المحضر 4", meetingDate: "2026-12-27", num: "14", title: "إرسال خطاب إشعار رسمي للمحافظات الأخرى (الوكلاء، مدراء مكاتب الزراعة، ومدراء الشؤون الاجتماعية) بموعد المعرض", assignee: "صالح باقلاقل + عماد مومن + مصعب حيمدية", deadline: "2027-01-10", deadlineText: "07–10/01/2027 (أقصى حد 10 يناير)", docNote: "" },
+    { id: "m4-15", meeting: 4, meetingLabel: "المحضر 4", meetingDate: "2026-12-27", num: "15", title: "مخاطبة الجهات الاعتبارية والتجار والمحلات الكبرى بدعوات رسمية للمشاركة بأركان في المعرض (عبر البريد الإلكتروني والواتساب)", assignee: "صالح باقلاقل + عماد مومن + مصعب حيمدية", deadline: "continuous", deadlineText: "مستمر (فور جاهزية الخطابات)", docNote: "إرسال عبر الإيميل والواتساب" },
+    { id: "m4-16", meeting: 4, meetingLabel: "المحضر 4", meetingDate: "2026-12-27", num: "16", title: "إعداد وإرسال دعوات المشاركة في المنتدى الوطني (بما يشمل دعوة ضيف من المملكة العربية السعودية وضيف من وزارة الزراعة والري)", assignee: "م. موسى العيدروس", deadline: "2027-01-10", deadlineText: "بحد أقصى 10/01/2027 (بعد صدور تصريح الشؤون الاجتماعية)", docNote: "" }
   ];
 
   /* KOBO_TASKS_START */
