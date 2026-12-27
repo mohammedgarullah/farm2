@@ -70,7 +70,8 @@
       background: var(--card); border: 1px solid var(--border);
       border-radius: 14px; padding: 16px 18px;
       box-shadow: 0 2px 8px rgba(0,0,0,.03);
-      display: flex; flex-direction: column; gap: 4px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 4px;
+      min-height: 112px;
     }
     .kpi-label { font-size: .85rem; color: var(--muted); font-weight: 600; }
     .kpi-val { font-size: 1.7rem; font-weight: 800; color: var(--text); }
@@ -362,65 +363,68 @@
     }
     .dashboard-main { flex: 1; min-width: 0; }
     .roadmap-sidebar {
-      width: 268px; flex-shrink: 0;
+      width: 264px; flex-shrink: 0;
       position: sticky; top: 14px; z-index: 40;
-      background: linear-gradient(180deg, #1e1b4b 0%, #2e1065 100%);
-      color: #fff; border-radius: 18px; padding: 16px 14px;
-      box-shadow: 0 10px 28px rgba(30,27,75,.28);
-      border: 1px solid rgba(255,255,255,.12);
+      background: var(--card); color: var(--text);
+      border-radius: 16px; padding: 16px 14px;
+      box-shadow: 0 4px 16px rgba(79,70,229,.07);
+      border: 1px solid var(--border);
     }
     .road-header {
       display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 12px; padding-bottom: 10px;
-      border-bottom: 1px solid rgba(255,255,255,.14);
+      margin-bottom: 14px; padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
     }
-    .road-header h3 { margin: 0; font-size: .95rem; font-weight: 800; color: #fff; }
+    .road-header h3 { margin: 0; font-size: .95rem; font-weight: 800; color: var(--text); }
     .road-pct-pill {
-      background: rgba(16,185,129,.22); border: 1px solid #34d399; color: #6ee7b7;
+      background: var(--primary-light); border: 1px solid #c7d2fe; color: var(--primary);
       font-size: .76rem; font-weight: 800; padding: 2px 9px; border-radius: 999px;
     }
     .road-track {
-      position: relative; padding-right: 26px;
-      display: flex; flex-direction: column; gap: 14px;
+      position: relative; padding-right: 28px;
+      display: flex; flex-direction: column; gap: 10px;
     }
-    /* Asphalt road with dashed yellow centerline */
+    /* Clean light-theme road track */
     .road-track::before {
-      content: ""; position: absolute; right: 7px; top: 8px; bottom: 8px;
-      width: 14px; background: #0f172a; border-radius: 999px;
-      border: 1px solid rgba(255,255,255,.15);
+      content: ""; position: absolute; right: 9px; top: 12px; bottom: 12px;
+      width: 6px; background: #e2e8f0; border-radius: 999px;
     }
     .road-track::after {
-      content: ""; position: absolute; right: 13px; top: 14px; bottom: 14px;
-      width: 0; border-right: 2px dashed #fbbf24;
+      content: ""; position: absolute; right: 11px; top: 16px; bottom: 16px;
+      width: 0; border-right: 2px dashed #94a3b8;
     }
     .road-node {
       position: relative; cursor: pointer;
-      background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12);
-      border-radius: 12px; padding: 9px 11px; transition: all .18s ease;
+      height: 76px; display: flex; flex-direction: column; justify-content: center;
+      background: #f8fafc; border: 1.5px solid #e2e8f0;
+      border-radius: 12px; padding: 8px 12px; transition: all .18s ease;
     }
-    .road-node:hover { background: rgba(255,255,255,.14); transform: translateX(-2px); }
-    .road-node.done { background: rgba(16,185,129,.16); border-color: rgba(52,211,153,.45); }
+    .road-node:hover { border-color: var(--primary); background: #fff; transform: translateX(-2px); }
+    .road-node.done { background: #ecfdf5; border-color: #6ee7b7; }
     .road-node.active {
-      background: rgba(99,102,241,.28); border-color: #fbbf24;
-      box-shadow: 0 0 14px rgba(251,191,36,.25);
+      background: #eef2ff; border-color: var(--primary);
+      box-shadow: 0 3px 10px rgba(79,70,229,.12);
     }
     .road-pin {
-      position: absolute; right: -27px; top: 50%; transform: translateY(-50%);
+      position: absolute; right: -29px; top: 50%; transform: translateY(-50%);
       width: 22px; height: 22px; border-radius: 50%;
-      background: #334155; border: 2px solid #94a3b8;
+      background: #f1f5f9; border: 2px solid #94a3b8; color: #475569;
       display: flex; align-items: center; justify-content: center;
-      font-size: .72rem; z-index: 2;
+      font-size: .72rem; font-weight: 800; z-index: 2;
     }
     .road-node.done .road-pin { background: #10b981; border-color: #a7f3d0; color: #fff; }
     .road-node.active .road-pin {
-      background: #fbbf24; border-color: #fef3c7; color: #1e1b4b;
-      box-shadow: 0 0 0 4px rgba(251,191,36,.3);
+      background: var(--primary); border-color: #c7d2fe; color: #fff;
+      box-shadow: 0 0 0 4px rgba(79,70,229,.18);
     }
-    .road-node-num { font-size: .72rem; color: #cbd5e1; font-weight: 700; }
-    .road-node-title { font-size: .83rem; font-weight: 800; color: #fff; line-height: 1.35; }
-    .road-node-meta { font-size: .72rem; color: #cbd5e1; margin-top: 2px; }
-    .road-node.active .road-node-meta { color: #fde68a; font-weight: 700; }
-    .road-node.done .road-node-meta { color: #6ee7b7; font-weight: 700; }
+    .road-node-num { font-size: .72rem; color: var(--muted); font-weight: 700; }
+    .road-node-title {
+      font-size: .85rem; font-weight: 800; color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .road-node-meta { font-size: .73rem; color: var(--muted); margin-top: 2px; font-weight: 700; }
+    .road-node.active .road-node-meta { color: var(--primary); }
+    .road-node.done .road-node-meta { color: var(--ok-tx); }
 
     @media (max-width: 1024px) {
       .dashboard-layout { flex-direction: column; gap: 12px; }
@@ -433,16 +437,16 @@
         gap: 8px; overflow-x: auto;
       }
       .road-track::before {
-        right: 10px; left: 10px; top: 4px; bottom: auto; width: auto; height: 10px;
+        right: 12px; left: 12px; top: 5px; bottom: auto; width: auto; height: 6px;
       }
       .road-track::after {
-        right: 16px; left: 16px; top: 8px; bottom: auto; width: auto; height: 0;
-        border-right: none; border-top: 2px dashed #fbbf24;
+        right: 18px; left: 18px; top: 7px; bottom: auto; width: auto; height: 0;
+        border-right: none; border-top: 2px dashed #94a3b8;
       }
-      .road-node { min-width: 145px; flex: 1; padding: 7px 9px; }
+      .road-node { min-width: 152px; height: 76px; flex: 1; padding: 8px 10px; }
       .road-pin {
         right: 50%; top: -18px; transform: translateX(50%);
-        width: 18px; height: 18px; font-size: .65rem;
+        width: 19px; height: 19px; font-size: .68rem;
       }
     }
 
@@ -1483,15 +1487,16 @@
       </div>
       <div class="road-track">
         ${phaseStats.map((p, idx) => {
+          const shortTitles = ["التخطيط والاعتماد", "الاستقطاب والتنسيق", "التجهيز والإعلام", "أيام المعرض", "الإغلاق والتقييم"];
           const isCur = idx === firstIncompleteIdx;
           const cls = p.isComplete ? "done" : (isCur ? "active" : "");
           const pin = p.isComplete ? "✓" : (isCur ? "📍" : p.num);
-          const stText = p.isComplete ? "✅ مكتملة" : (isCur ? `نحن هنا • ${p.done}/${p.total}` : `قادمة • ${p.done}/${p.total}`);
+          const stText = p.isComplete ? "✅ مكتملة" : (isCur ? `جارية • ${p.done}/${p.total}` : `قادمة • ${p.done}/${p.total}`);
           return `
             <div class="road-node ${cls}" onclick="openRoadmapTab()">
               <span class="road-pin">${pin}</span>
               <div class="road-node-num">المرحلة ${p.num}</div>
-              <div class="road-node-title">${p.title}</div>
+              <div class="road-node-title">${shortTitles[idx] || p.title}</div>
               <div class="road-node-meta">${stText}</div>
             </div>
           `;
