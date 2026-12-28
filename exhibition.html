@@ -8,23 +8,23 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <style>
     :root {
-      --bg: #f5f3ff;
+      --bg: #f8fafc;
       --card: #ffffff;
-      --text: #1e1b4b;
+      --text: #0f172a;
       --muted: #64748b;
-      --border: #e0e7ff;
-      --primary: #4f46e5;
-      --primary-light: #e0e7ff;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-light: #eff6ff;
       --amber: #d97706;
       --amber-light: #fef3c7;
-      --ok-bg: #d1fae5;
-      --ok-tx: #065f46;
-      --no-bg: #ffe4e6;
-      --no-tx: #be123c;
+      --ok-bg: #dcfce7;
+      --ok-tx: #15803d;
+      --no-bg: #fee2e2;
+      --no-tx: #dc2626;
       --warn-bg: #ffedd5;
       --warn-tx: #c2410c;
-      --info-bg: #ede9fe;
-      --info-tx: #5b21b6;
+      --info-bg: #eff6ff;
+      --info-tx: #1d4ed8;
     }
     * { box-sizing: border-box; }
     body {
@@ -35,11 +35,12 @@
       line-height: 1.6;
     }
     header {
-      background: linear-gradient(135deg, #1e1b4b, #4338ca, #7c3aed);
+      background: #0f172a;
+      border-bottom: 3px solid var(--primary);
       color: #fff;
-      padding: 22px 16px;
+      padding: 24px 16px;
       text-align: center;
-      box-shadow: 0 6px 20px rgba(67,56,202,.22);
+      box-shadow: 0 4px 16px rgba(15,23,42,.1);
     }
     header h1 { margin: 0 0 6px; font-size: 1.45rem; font-weight: 800; }
     header p { margin: 0; color: #cbd5e1; font-size: .92rem; }
@@ -195,20 +196,45 @@
       font-family: inherit; font-size: .82rem; background: #fff;
     }
 
-    /* Assignee Cards */
+    /* Assignee Cards (Clutch-inspired Directory Card) */
     .person-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 14px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
     }
     .person-card {
-      border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
-      background: #f8fafc; cursor: pointer; transition: .15s;
+      border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+      background: #fff; cursor: pointer; transition: all .18s ease;
+      box-shadow: 0 1px 3px rgba(15,23,42,.05);
+      display: flex; flex-direction: column; gap: 12px;
     }
-    .person-card:hover { border-color: var(--primary); background: #fff; }
-    .person-card h3 { margin: 0 0 6px; font-size: 1rem; }
-    .person-stats {
-      display: flex; justify-content: space-between; font-size: .84rem; color: var(--muted);
+    .person-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(15,23,42,.08);
     }
+    .person-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .person-id { display: flex; align-items: center; gap: 10px; }
+    .person-avatar {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: var(--primary-light); color: var(--primary);
+      font-weight: 800; font-size: 1rem; display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; border: 1px solid #bfdbfe;
+    }
+    .person-card h3 { margin: 0; font-size: .98rem; font-weight: 800; }
+    .person-metrics {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+      background: #f8fafc;
+    }
+    .pm-cell {
+      padding: 8px 6px; text-align: center;
+      border-left: 1px solid var(--border);
+    }
+    .pm-cell:last-child { border-left: none; }
+    .pm-val { font-size: 1.05rem; font-weight: 800; display: block; line-height: 1.2; }
+    .pm-lbl { font-size: .72rem; color: var(--muted); font-weight: 600; }
 
     .btn-outline {
       background: #fff; border: 1px solid var(--border); color: var(--text);
@@ -1212,16 +1238,26 @@
       const pct = Math.round((st.done / st.total) * 100);
       const phone = formatWaPhone(findMemberPhone(name));
       const safeName = name.replace(/'/g, "\\'");
+      const initial = name.replace(/^م\.\s*/, "").trim().charAt(0) || "👤";
       return `
         <div class="person-card" onclick="filterByPerson('${safeName}')">
-          <h3>${name}</h3>
-          <div class="person-stats">
-            <span>المهام: <strong>${st.total}</strong></span>
-            <span>المنجزة: <strong style="color:var(--ok-tx)">${st.done}</strong></span>
-            <span>المتبقية: <strong style="color:var(--amber)">${st.total - st.done}</strong></span>
+          <div class="person-head">
+            <div class="person-id">
+              <div class="person-avatar">${initial}</div>
+              <div>
+                <h3>${name}</h3>
+                <span style="font-size:.75rem;color:var(--muted);font-weight:600;">مكلف بالتنفيذ</span>
+              </div>
+            </div>
+            <span class="badge ${pct === 100 ? 'b-ok' : 'b-cont'}">${pct}%</span>
+          </div>
+          <div class="person-metrics">
+            <div class="pm-cell"><span class="pm-val">${st.total}</span><span class="pm-lbl">المهام</span></div>
+            <div class="pm-cell"><span class="pm-val" style="color:var(--ok-tx)">${st.done}</span><span class="pm-lbl">المنجزة</span></div>
+            <div class="pm-cell"><span class="pm-val" style="color:var(--no-tx)">${st.total - st.done}</span><span class="pm-lbl">المتبقية</span></div>
           </div>
           <div class="progress-wrap"><div class="progress-fill" style="width:${pct}%"></div></div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
             ${phone ? `<button class="btn-wa" onclick="openPersonWhatsApp(event, '${safeName}')">💬 إرسال ملخص واتساب</button><a class="btn-call" href="tel:+${phone}" onclick="event.stopPropagation()">📞 اتصال</a>` : ''}
             <button class="btn-edit" onclick="copyPersonLink(event, '${safeName}')">🔗 نسخ رابطه</button>
           </div>
